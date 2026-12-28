@@ -20,7 +20,7 @@
     const spec = build(m), since = {}, pause = {}, lazy = new Set();
     m.spec = spec;
     const isBot = id => id in m.bots;
-    const limit = id => lazy.has(id) ? 8 : spec.limit || 60; // Wer eine Frist verschläft, hält die Runde danach nicht mehr auf.
+    const limit = id => c.think === 0 ? Infinity : lazy.has(id) ? 8 : c.think || spec.limit || 60; // Wer eine Frist verschläft, hält die Runde danach nicht mehr auf.
     function rest(id) { since[id] = 0; pause[id] = [...m.alive].every(isBot) ? 0.2 : 0.9 + c.rng() * 0.9; }
     function begin() { m.round++; m.phase = 'count'; m.clock = m.round === 1 ? 4 : 3; m.winner = null; m.won = []; m.time = 0; m.alive = new Set(m.ids); m.ids.forEach(rest); spec.setup(); m.changed(); }
     function apply(id, a) { if (m.phase !== 'play' || !spec.act(id, a)) return false; rest(id); m.changed(); return true; }
@@ -40,7 +40,7 @@
       }
     };
     m.input = (id, a) => { if (!m.ids.includes(id) || !a) return false; if (!apply(id, a)) return false; lazy.delete(id); return true; };
-    m.map = id => ({ ...spec.view(id), phase: m.phase, round: m.round, rounds: spec.rounds, clock: m.clock, winner: m.winner, won: m.won, wait: m.wait, left: m.wait.includes(id) ? limit(id) - since[id] : null, alive: [...m.alive], sums: m.scores, ids: m.ids });
+    m.map = id => ({ ...spec.view(id), phase: m.phase, round: m.round, rounds: spec.rounds, clock: m.clock, winner: m.winner, won: m.won, wait: m.wait, left: m.wait.includes(id) && limit(id) < Infinity ? limit(id) - since[id] : null, alive: [...m.alive], sums: m.scores, ids: m.ids });
     m.takeSnap = () => null;
     begin();
     return m;

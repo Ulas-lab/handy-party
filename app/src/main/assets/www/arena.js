@@ -9,7 +9,7 @@
       this.cl = def.client; this.o = o; this.room = o.room;
       this.snaps = []; this.sparks = []; this.rings = []; this.shake = 0; this.S = null; this.lastBeep = null;
       el.innerHTML = '<div id="play"><div id="bar"><div class="chips"></div><button class="plain" aria-label="Beenden"></button></div><div id="stage"><canvas></canvas></div><div id="pads"><div id="fire"><u></u><span></span></div></div></div>';
-      this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); Native.landscape(!!this.cl.quer);
+      this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); Native.landscape(!!this.cl.quer); Native.action(true);
       this.canvas = el.querySelector('canvas'); this.g = this.canvas.getContext('2d');
       this.chips = el.querySelector('.chips'); this.fire = el.querySelector('#fire');
       this.setIcon(this.cl.button);
@@ -24,8 +24,10 @@
       const frame = () => { if (this.dead) return; this.raf = requestAnimationFrame(frame); this.draw(); };
       frame();
     }
-    destroy() { this.dead = true; Native.landscape(false); cancelAnimationFrame(this.raf); }
+    destroy() { this.dead = true; Native.action(false); Native.landscape(false); cancelAnimationFrame(this.raf); }
     setIcon(name) { if (this.iconName !== name) { this.iconName = name; this.fire.lastChild.replaceChildren(Looks.svg(name)); } }
+    /* Laufzeit bis zum Gastgeber und zurück; nur beim Mitspieler. */
+    funk(ms) { if (!this.funkEl) { this.funkEl = document.createElement('div'); this.funkEl.id = 'funk'; this.chips.after(this.funkEl); } this.funkEl.className = ms > 300 ? 'schlecht' : ms > 150 ? 'lahm' : ''; this.funkEl.textContent = 'Funk ' + Math.round(ms) + ' ms'; }
     setRoom(r) { this.room = r; this.bar(); }
     player(id) { return this.room.players.find(p => p.id === id); }
     color(id) { const p = this.player(id); return p ? COLORS[p.color % 8] : '#888'; }
@@ -39,7 +41,13 @@
       if (this.cl.onMap) this.cl.onMap(this.S);
       this.bar();
     }
-    onSnap(s) { if (this.S) this.snaps.push({ at: performance.now(), s, used: false }); }
+    onSnap(s) {
+      if (!this.S) return;
+      const at = performance.now(), gap = at - (this.snapAt || at); this.snapAt = at;
+      // Kommt der Funk ungleichmäßig, etwas mehr Puffer: lieber 60 ms später als ruckelig.
+      this.lag = Math.min(130, Math.max(gap < 400 ? gap * 1.1 : 0, (this.lag || 0) * 0.985));
+      this.snaps.push({ at, s, used: false });
+    }
     onEvent(e) {
       const [k, x, y, size, id] = e;
       sound(k);
@@ -70,22 +78,30 @@
       let moveId = null, fireId = null, sx = 0, sy = 0, lastDir = -1, sentAt = 0, timer = null;
       const send = d => { // höchstens alle 40 ms, die letzte Richtung kommt aber immer an
         if (d === lastDir) return;
-        lastDir = d;
+        const was = lastDir; lastDir = d;
         clearTimeout(timer);
-        const go = () => { sentAt = performance.now(); this.o.act({ d: lastDir }); };
+        const go = () => { sentAt = performance.now(); this.o.act({ d: lastDir }, true); };
         const wait = 40 - (performance.now() - sentAt);
-        if (wait <= 0 || d < 0) go(); else timer = setTimeout(go, wait);
+        if (wait <= 0 || d < 0 || was < 0) go(); else timer = setTimeout(go, wait);
       };
       const setFire = on => { this.fire.classList.toggle('on', on); this.o.act({ b: on ? 1 : 0 }); };
-      const four = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
+      // Knapp an der Diagonale bleibt die bisherige Achse, sonst flattert die Richtung.
+      const four = (x, y) => Math.abs(x) * (lastDir % 2 === 1 ? 1.25 : lastDir >= 0 ? 0.8 : 1) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
+      let hx = 0, hy = 0; // Ruheplatz des Sticks
+      const place = () => { this.knob.parentNode.style.transform = `translate(${sx - hx}px,${sy - hy}px)`; };
       const steer = e => {
         const x = e.clientX - sx, y = e.clientY - sy, len = Math.hypot(x, y);
         if (kind === 'swipe') { if (len > 22) { this.o.act({ d: four(x, y) }); sx = e.clientX; sy = e.clientY; } return; }
-        const k = Math.min(1, this.knob.parentNode.offsetWidth * 0.32 / (len || 1));
+        const max = this.knob.parentNode.offsetWidth * 0.36, k = Math.min(1, max / (len || 1));
         this.knob.style.transform = `translate(${x * k}px,${y * k}px)`;
-        if (len < 12) send(-1);
+        // Zieht der Daumen weiter hinaus, kommt der Stick mit: Umlenken geht dann ohne langen Rückweg.
+        if (len > max * 1.4) { const m = 1 - max * 1.4 / len; sx += x * m; sy += y * m; place(); }
+        if (len < 9) send(-1);
         else if (kind === 'pad') send(four(x, y));
-        else send((Math.round(Math.atan2(y, x) / (2 * Math.PI) * 32) + 32 + (this.flipped() ? 16 : 0)) % 32);
+        else {
+          const a = Math.atan2(y, x) / (2 * Math.PI) * 32 + 32 + (this.flipped() ? 16 : 0), off = Math.abs((a - lastDir + 48) % 32 - 16);
+          if (lastDir < 0 || off > 0.7) send(Math.round(a) % 32); // kleines Zittern des Daumens nicht melden
+        }
       };
       el.addEventListener('pointerdown', e => {
         if (e.target.closest('button')) return;
@@ -94,14 +110,15 @@
         if (onFire && fireId === null) { fireId = e.pointerId; setFire(true); }
         else if (!onFire && moveId === null && (kind === 'swipe' || quer || e.clientY > p.top - 30)) {
           moveId = e.pointerId;
-          if (kind === 'swipe') { sx = e.clientX; sy = e.clientY; }
-          else { const s = this.knob.parentNode.getBoundingClientRect(); sx = s.left + s.width / 2; sy = s.top + s.height / 2; steer(e); }
+          if (kind !== 'swipe') { const s = this.knob.parentNode.getBoundingClientRect(); hx = s.left + s.width / 2; hy = s.top + s.height / 2; }
+          sx = e.clientX; sy = e.clientY; // Der Stick springt unter den Daumen, egal wo er aufsetzt.
+          if (kind !== 'swipe') { place(); this.knob.parentNode.classList.add('on'); }
         }
       });
       el.addEventListener('pointermove', e => { if (e.pointerId === moveId) steer(e); });
       const up = e => {
         if (e.pointerId === fireId) { fireId = null; setFire(false); }
-        if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = ''; send(-1); } }
+        if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = this.knob.parentNode.style.transform = ''; this.knob.parentNode.classList.remove('on'); send(-1); } }
       };
       ['pointerup', 'pointercancel'].forEach(k => el.addEventListener(k, up));
     }
@@ -109,7 +126,7 @@
     /* Zwei Knöpfe statt Stick: linke Bildschirmhälfte links (3), rechte rechts (1); der zuletzt gedrückte gilt. */
     sides(el) {
       const down = new Map();
-      const tell = () => { const d = [...down.values()].pop() || -1; this.left.classList.toggle('on', d === 3); this.fire.classList.toggle('on', d === 1); if (d !== this.side) { this.side = d; this.o.act({ d }); } };
+      const tell = () => { const d = [...down.values()].pop() || -1; this.left.classList.toggle('on', d === 3); this.fire.classList.toggle('on', d === 1); if (d !== this.side) { this.side = d; this.o.act({ d }, true); } };
       el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down.set(e.pointerId, e.clientX < innerWidth / 2 ? 3 : 1); tell(); });
       ['pointerup', 'pointercancel'].forEach(k => el.addEventListener(k, e => { if (down.delete(e.pointerId)) tell(); }));
     }
@@ -119,7 +136,7 @@
     // ---------- Bild ----------
     /* Zeigt den Stand von vor `delay` ms, gemischt aus den beiden Spielständen darum herum. */
     current(now) {
-      const t = now - this.cl.delay, q = this.snaps, S = this.S;
+      const t = now - Math.max(this.cl.delay, this.lag || 0), q = this.snaps, S = this.S;
       if (!q.length) return null;
       // Erst alle fälligen Stände übernehmen (Tron-Spur!), dann alte wegwerfen: auch bei Rucklern geht nichts verloren.
       for (const n of q) if (!n.used && (n.at <= t || n === q[0])) { n.used = true; if (this.cl.onSnap) this.cl.onSnap(S, n.s); }

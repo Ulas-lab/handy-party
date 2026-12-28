@@ -26,6 +26,7 @@
     vibrate() {},
     /* Sprachausgabe des PCs über dev/server.js. */
     say(t) { fetch('/say?t=' + encodeURIComponent(t)).then(r => r.ok ? r.arrayBuffer() : null).then(b => emit({ type: 'voice', id: t, data: b ? btoa(Array.from(new Uint8Array(b), x => String.fromCharCode(x)).join('')) : '' })); },
+    quiet() { hosting = null; }, reopen(n) { hosting = n; post(null, 'here', n); }, action() {},
     exit() {}, version() { return 'Test'; }, update() {},
     landscape(on) { if (window.frameElement) frameElement.classList.toggle('quer', on); }
   };

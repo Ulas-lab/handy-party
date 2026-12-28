@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Rect;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -19,6 +20,7 @@ import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -32,6 +34,8 @@ import com.google.android.gms.nearby.connection.ConnectionInfo;
 import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback;
 import com.google.android.gms.nearby.connection.ConnectionResolution;
 import com.google.android.gms.nearby.connection.ConnectionsClient;
+import com.google.android.gms.nearby.connection.ConnectionOptions;
+import com.google.android.gms.nearby.connection.ConnectionType;
 import com.google.android.gms.nearby.connection.DiscoveredEndpointInfo;
 import com.google.android.gms.nearby.connection.DiscoveryOptions;
 import com.google.android.gms.nearby.connection.EndpointDiscoveryCallback;
@@ -48,6 +52,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -72,6 +77,8 @@ public class MainActivity extends Activity {
     private Runnable afterPermission;
     /** Noch nicht uebertragene Nachrichten je Gegenstelle; nur im UI-Thread benutzt. */
     private final Map<String, Set<Long>> pending = new HashMap<>();
+
+    private boolean playing;
 
     private TextToSpeech tts;
     private boolean ttsStarted;
@@ -117,6 +124,7 @@ public class MainActivity extends Activity {
             });
             getWindow().setDecorFitsSystemWindows(false);
         }
+        web.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> guardEdges());
         web.loadUrl(PAGE);
     }
 
@@ -135,6 +143,32 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         emit("back", null, null, null);
+    }
+
+    /**
+     * Waehrend eines Actionspiels: Systemleisten weg und die Zurueck-Geste am Rand aus.
+     * Sonst haelt Android das Ziehen am Stick fuer "Zurueck" und bricht die Beruehrung ab.
+     */
+    private void action(boolean on) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (on) c.hide(WindowInsets.Type.systemBars());
+            else c.show(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(on ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION : View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+        playing = on;
+        guardEdges();
+    }
+
+    private void guardEdges() {
+        if (Build.VERSION.SDK_INT >= 29 && web != null) {
+            web.setSystemGestureExclusionRects(playing
+                    ? Collections.singletonList(new Rect(0, 0, web.getWidth(), web.getHeight())) : Collections.emptyList());
+        }
     }
 
     // ---------- Ereignisse an JavaScript ----------
@@ -326,13 +360,39 @@ public class MainActivity extends Activity {
         }
     };
 
+    /** DISRUPTIVE: Nearby darf vom langsamen Bluetooth auf direktes WLAN umschalten, auch wenn dafuer das Heim-WLAN aussetzt. */
+    private static AdvertisingOptions advertising() {
+        return new AdvertisingOptions.Builder().setStrategy(Strategy.P2P_STAR)
+                .setConnectionType(ConnectionType.DISRUPTIVE).build();
+    }
+
     private class Bridge {
+        /** Raum nicht mehr anbieten; bestehende Verbindungen bleiben. */
+        @JavascriptInterface
+        public void quiet() {
+            runOnUiThread(() -> nearby.stopAdvertising());
+        }
+
+        @JavascriptInterface
+        public void reopen(String name) {
+            runOnUiThread(() -> {
+                nearby.stopAdvertising();
+                nearby.startAdvertising(name, SERVICE_ID, lifecycle, advertising())
+                        .addOnFailureListener(e -> emit("reopenFailed", null, null, null));
+            });
+        }
+
+        @JavascriptInterface
+        public void action(boolean on) {
+            runOnUiThread(() -> MainActivity.this.action(on));
+        }
+
         @JavascriptInterface
         public void host(String name) {
             runOnUiThread(() -> withPermissions(() -> {
                 nearby.stopAdvertising();
                 nearby.startAdvertising(name, SERVICE_ID, lifecycle,
-                                new AdvertisingOptions.Builder().setStrategy(Strategy.P2P_STAR).build())
+                                advertising())
                         .addOnSuccessListener(x -> emit("hosting", null, null, null))
                         .addOnFailureListener(e -> emitError("Raum kann nicht geöffnet werden", e));
             }));
@@ -352,7 +412,8 @@ public class MainActivity extends Activity {
         public void connect(String id, String name) {
             runOnUiThread(() -> {
                 nearby.stopDiscovery();
-                nearby.requestConnection(name, id, lifecycle)
+                nearby.requestConnection(name, id, lifecycle,
+                                new ConnectionOptions.Builder().setConnectionType(ConnectionType.DISRUPTIVE).build())
                         .addOnFailureListener(e -> emit("connectFailed", id, null, null));
             });
         }

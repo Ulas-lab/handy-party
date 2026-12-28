@@ -1,9 +1,20 @@
 /* Raumlogik des Gastgebers: Mitspieler, Punkte, laufendes Spiel. Ohne DOM, damit sie in Node testbar ist. */
 (function (root) {
   'use strict';
-  const MAX_PLAYERS = 8, VERSION = 4, ME = '@me';
+  const MAX_PLAYERS = 8, VERSION = 5, ME = '@me';
   const BOT_NAMES = ['Robo', 'Blitz', 'Pixel', 'Zack', 'Krümel', 'Turbo', 'Schraube'];
   const cleanName = n => String(n == null ? '' : n).replace(/[\u0000-\u001f|]/g, '').trim().slice(0, 12) || 'Spieler';
+
+  /* Stick eines Mitspielers: nur die neueste Richtung zählt. Höchstens zwei Meldungen sind unterwegs, bis der Gastgeber sie
+     bestätigt; was dazwischen passiert, wird überschrieben statt angestellt. So kann sich der Funk nicht stauen. */
+  class Steer {
+    constructor(send, now) { this.send = send; this.now = now || Date.now; this.open = []; this.next = null; this.q = 0; this.ms = 0; }
+    push(a) { const t = this.now(); this.open = this.open.filter(o => t - o.at < 700); if (this.open.length < 2) this.go(a); else this.next = a; }
+    go(a) { this.next = null; this.open.push({ q: ++this.q, at: this.now() }); this.send(a, this.q); }
+    /* Vor einem Knopfdruck: die gemerkte Richtung zuerst abschicken, damit die Reihenfolge stimmt. */
+    flush() { if (this.next) this.go(this.next); }
+    ack(q) { const o = this.open.find(p => p.q === q); if (!o) return; const ms = this.now() - o.at; this.ms = this.ms ? this.ms * 0.7 + ms * 0.3 : ms; this.open = this.open.filter(p => p.q > q); this.flush(); }
+  }
 
   class Host {
     /* send(endpoint, msg, skippable): ME ist das eigene Handy; onRequests(list): offene Beitrittsanfragen. */
@@ -14,6 +25,7 @@
       this.now = o.now || Date.now;
       this.rng = o.rng || Math.random;
       this.games = o.games;
+      this.think = 0; // Bedenkzeit der Brettspiele in Sekunden, 0 = ohne Limit
       this.level = 1; // Stärke der Computergegner: 0 leicht, 1 mittel, 2 schwer
       this.players = [];   // {id, name, token, ep, online, since, score, color}
       this.requests = [];  // {ep, name, token}
@@ -64,6 +76,7 @@
       const p = this.byEp(ep);
       if (!p) return;
       if (msg.t === 'bye') return this.remove(p);
+      if (msg.t === 'act' && Number.isInteger(msg.q)) this.sendRaw(ep, { t: 'ok', q: msg.q }, false);
       if (msg.t === 'act' && this.game && msg.no === this.gameNo && msg.a && typeof msg.a === 'object') this.game.input(p.id, msg.a);
     }
 
@@ -122,7 +135,7 @@
       const ids = on.filter(p => seats.includes(p)).map(p => p.id);
       this.gameId = gameId; this.gameNo++; this.last = this.now();
       this.game = def.create({
-        players: ids, rng: this.rng,
+        players: ids, rng: this.rng, think: this.think,
         bots: Object.fromEntries(this.players.filter(p => p.bot && ids.includes(p.id)).map(p => [p.id, this.level])),
         offlineFor: id => { const p = this.players.find(q => q.id === id); return !p ? Infinity : p.online ? 0 : this.now() - p.since; },
         emit: e => this.all({ t: 'ev', no: this.gameNo, e })
@@ -161,5 +174,5 @@
     }
     close() { this.players.forEach(p => { if (p.ep !== ME) this.send(p, { t: 'closed' }); }); }
   }
-  root.Room = { Host, ME, VERSION, MAX_PLAYERS, cleanName };
+  root.Room = { Host, Steer, ME, VERSION, MAX_PLAYERS, cleanName };
 })(globalThis);

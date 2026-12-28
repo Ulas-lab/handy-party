@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.5**
+Aktuelle Version: **0.6**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -37,6 +37,12 @@ Hochkant, nur Karten-Chaos im Querformat.
 - **Neon-Dame** (2–4): zu dritt oder viert in zwei Teams
 - **Würfel-Fieber** (2–8): wie Kniffel, aber alle würfeln gleichzeitig
 - **Vier-Knaller** (2–4): Vier gewinnt, jeder hat pro Runde eine Bombe
+- **Neon-Mühle** (2–4): zu dritt oder viert in zwei Teams
+- **Neon-Schach** (2–4): mit allen Regeln, erlaubte Züge leuchten auf; zu dritt oder viert in Teams
+- **Robo-Raten** (2–8): Galgenmännchen mit eigenem Wort oder Zufallswort
+- **Rauswurf** (2–4): Laufspiel mit Würfel, Rauswerfen inklusive
+
+Die Bedenkzeit stellt der Gastgeber in der Runde ein: ohne Limit oder 60 Sekunden.
 
 ## Musik und Roboterstimme
 

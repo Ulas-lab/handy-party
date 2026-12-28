@@ -33,7 +33,21 @@
   }
 
   // ---------- Verbindung ----------
+  let steer = null, hostName = '', quiet = false;
   const toHost = m => host ? host.receive(Room.ME, m) : hostEp && Native.send(hostEp, JSON.stringify(m), false);
+  /* Stickrichtungen (latest) gehen über den Stauschutz, alles andere wird sicher und in Reihenfolge verschickt. */
+  function act(a, latest) {
+    if (host) return toHost({ t: 'act', no: arenaNo, a });
+    if (latest) return steer.push(a);
+    steer.flush(); toHost({ t: 'act', no: arenaNo, a });
+  }
+  const newSteer = () => { steer = new Room.Steer((a, q) => toHost({ t: 'act', no: arenaNo, a, q })); };
+  /* Im Actionspiel nicht nebenher nach neuen Handys funken, das bremst. Fehlt jemand, ist der Raum sofort wieder zu finden. */
+  function radio() {
+    if (!host || host.solo || !room) return;
+    const want = !!(room.game && !Games[room.game].client.tisch && room.players.every(p => p.online));
+    if (want !== quiet) { quiet = want; if (quiet) Native.quiet(); else Native.reopen(hostName); }
+  }
   function reset(msg) {
     clearTimeout(retry); clearInterval(tickTimer);
     Native.stop();
@@ -50,9 +64,10 @@
       drop: ep => Native.disconnect(ep)
     });
     mode = 'room';
-    host.level = +(store.get('level') || 1);
+    host.level = +(store.get('level') || 1); host.think = +(store.get('think') || 0);
     // Allein braucht es weder Funk noch Berechtigungen.
-    if (solo) { host.addBot(); host.addBot(); } else Native.host(myName() + '|' + rnd().slice(0, 8));
+    if (solo) { host.addBot(); host.addBot(); } else Native.host(hostName = myName() + '|' + rnd().slice(0, 8));
+    quiet = false;
     host.solo = solo;
     tickTimer = setInterval(() => host.tick(), 12);
   }
@@ -72,6 +87,7 @@
   window.onNative = json => {
     const e = JSON.parse(json);
     if (e.type === 'voice') return Klang.heard(e.id, e.data);
+    if (e.type === 'reopenFailed') { setTimeout(() => host && !quiet && !host.solo && Native.reopen(hostName), 2500); return; }
     if (e.type === 'back') { if (mode === 'home') Native.exit(); else if (mode === 'room') askLeave(); else reset(); }
     else if (e.type === 'denied') reset('Ohne die Berechtigung „Geräte in der Nähe“ (auf älteren Handys „Standort“) finden sich die Handys nicht. Tippe noch einmal oder erlaube sie in den Android-Einstellungen der App.');
     else if (e.type === 'error') { if (lost) redial(); else reset(e.text.startsWith('Kein Browser') ? e.text + '.' : e.text + '. Sind Bluetooth und WLAN an? Auf älteren Handys muss auch der Standort an sein.'); }
@@ -95,18 +111,19 @@
 
   // ---------- Nachrichten vom Gastgeber (auch vom eigenen Handy) ----------
   function receive(m) {
-    if (m.t === 'wait') { mode = 'wait'; lost = false; render(); }
+    if (m.t === 'ok') { if (steer) { steer.ack(m.q); if (arena && arena.funk) arena.funk(steer.ms); } }
+    else if (m.t === 'wait') { mode = 'wait'; lost = false; render(); }
     else if (m.t === 'no') reset(m.why);
     else if (m.t === 'closed') reset('Der Gastgeber hat den Raum geschlossen.');
     else if (m.t === 'room') {
-      room = m; mode = 'room';
+      room = m; mode = 'room'; radio();
       if (lost) { lost = false; document.querySelectorAll('.over.lost').forEach(o => o.remove()); }
       if (m.game) {
         if (arenaNo !== m.no || !arena) {
           if (arena) arena.destroy();
-          result = null; arenaNo = m.no; Looks.Backdrop.stop();
+          result = null; arenaNo = m.no; newSteer(); Looks.Backdrop.stop();
           klang(); Klang.music(m.game); Klang.Ansage.start(m.players.filter(p => p.online).map(p => p.name));
-          arena = new (Games[m.game].client.tisch ? Tisch : Arena)(app, Games[m.game], { room, act: a => toHost({ t: 'act', no: arenaNo, a }), onQuit: askLeave });
+          arena = new (Games[m.game].client.tisch ? Tisch : Arena)(app, Games[m.game], { room, act, onQuit: askLeave });
         } else arena.setRoom(m);
       } else { if (arena) { arena.destroy(); arena = null; } klang(); Klang.music('menu'); render(); }
     }
@@ -152,7 +169,8 @@
       const on = room.players.filter(p => p.online).length;
       page(el('h1', null, host && host.solo ? 'Alleine zocken' : 'Die Runde'), host && reqCards(),
         el('div', { className: 'card' }, [...room.players].sort((a, b) => b.score - a.score).map(p => el('div', { className: 'row' + (p.online ? '' : ' off') }, dot(p.color), el('b', null, p.name + (p.id === room.you ? ' (du)' : '')), p.host && !(host && host.solo) && el('span', { className: 'note' }, 'Gastgeber'), p.bot && el('span', { className: 'note' }, 'Computer'), !p.online && el('span', { className: 'note' }, 'weg'), el('span', { className: 'pts' }, p.score)))),
-        host && botCard(), klangRow(), Klang.failed && el('div', { className: 'note' }, 'Dieses Handy hat keine Sprachausgabe. Installiere „Sprachdienste von Google“, dann spricht der Roboter.'),
+        host && botCard(), klangRow(), host && el('div', { className: 'card' }, el('div', { className: 'row' }, el('b', null, 'Bedenkzeit'), el('span', { className: 'note' }, 'Karten, Brett, Würfel')), el('div', { className: 'row levels' },
+          [[0, 'Ohne Limit'], [60, '60 Sekunden']].map(([s, t]) => btn(t, () => { host.think = s; store.set('think', s); render(); }, 'small' + (host.think === s ? '' : ' plain'))))), Klang.failed && el('div', { className: 'note' }, 'Dieses Handy hat keine Sprachausgabe. Installiere „Sprachdienste von Google“, dann spricht der Roboter.'),
         host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'),
           [[false, 'Action'], [true, 'Karten, Brett und Würfel']].map(([tisch, title]) => [el('div', { className: 'kind' }, title),
             Object.entries(Games).filter(([, g]) => !!g.client.tisch === tisch).map(([id, g]) => el('button', { className: 'game', disabled: !host.fits(g), onclick: () => host.start(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler, Handy ' + (g.client.quer ? 'quer' : 'hoch')))))]))

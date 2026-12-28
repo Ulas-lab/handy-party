@@ -39,3 +39,12 @@ test('Spiele für höchstens vier: Computer setzen aus, zu viele Menschen sperre
   for (const k of ['c', 'd']) { h.receive(k, hello(k, k)); h.answer(k, true); }
   assert.equal(h.start('sumo'), false); assert(h.start('tanks'));
 });
+/* Zäher Funk: jede Nachricht belegt die Strecke 60 ms. Gemessen wird, wie lange nach 3 s Stickkreisen die letzte Richtung braucht. */
+function funk(withSteer) {
+  let t = 0, busy = 0, back = 0, done = null, ev = []; const at = (when, f) => ev.push({ when, f }), wire = f => { busy = Math.max(busy, t) + 60; at(busy, f); };
+  const got = a => { if (a.d === 99) done = t; };
+  const s = new Room.Steer((a, q) => wire(() => { got(a); back = Math.max(back, t) + 60; at(back, () => s.ack(q)); }), () => t);
+  for (; t < 9000 && done === null; t++) { if (t <= 3000 && t % 40 === 0) { const a = { d: t === 3000 ? 99 : t / 40 % 32 }; if (withSteer) s.push(a); else wire(() => got(a)); } const due = ev.filter(e => e.when <= t); ev = ev.filter(e => e.when > t); due.forEach(e => e.f()); }
+  return done - 3000;
+}
+test('Stick staut sich auch bei zähem Funk nicht, die letzte Richtung kommt immer an', () => { const alt = funk(false), neu = funk(true); console.log('Verzögerung alt/neu in ms', alt, neu); assert(alt > 1000); assert(neu <= 240); });

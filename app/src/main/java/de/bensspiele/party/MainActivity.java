@@ -79,6 +79,8 @@ public class MainActivity extends Activity {
     private final Map<String, Set<Long>> pending = new HashMap<>();
 
     private Updater updater;
+    /** Raumcode aus einem angetippten Einladungslink, bis JavaScript ihn abholt. */
+    private volatile String invite = "";
     private boolean playing;
 
     private TextToSpeech tts;
@@ -99,6 +101,8 @@ public class MainActivity extends Activity {
         nearby = Nearby.getConnectionsClient(this);
         updater = new Updater(this, (state, info) -> emit("update", state, "info", info == null ? new JSONObject() : info));
 
+        // Aus der Liste der letzten Apps kommt der alte Link noch einmal: dann nicht wieder beitreten.
+        if (saved == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) invite = roomCode(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -128,6 +132,21 @@ public class MainActivity extends Activity {
         }
         web.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> guardEdges());
         web.loadUrl(PAGE);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String code = roomCode(i);
+        if (!code.isEmpty()) emit("invite", code, null, null);
+    }
+
+    /** Der Code steht hinter # (Weblink) oder als Pfad (handyparty://raum/CODE); geprueft wird er in JavaScript. */
+    private static String roomCode(Intent i) {
+        Uri u = i == null ? null : i.getData();
+        if (u == null || !Intent.ACTION_VIEW.equals(i.getAction())) return "";
+        String c = "handyparty".equals(u.getScheme()) ? u.getLastPathSegment() : u.getFragment();
+        return c == null ? "" : c;
     }
 
     @Override
@@ -452,6 +471,20 @@ public class MainActivity extends Activity {
                 nearby.stopAllEndpoints();
                 pending.clear();
             });
+        }
+
+        @JavascriptInterface
+        public String invite() {
+            String c = invite;
+            invite = "";
+            return c;
+        }
+
+        /** Einladung ueber WhatsApp, SMS usw. verschicken; der Nutzer waehlt selbst, an wen. */
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)));
         }
 
         @JavascriptInterface

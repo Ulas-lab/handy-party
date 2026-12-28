@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Handy-Party: Einladung</title>
+<meta property="og:title" content="Handy-Party"><meta property="og:description" content="Du bist eingeladen. Tippe drauf und spiel mit!">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#07060f;color:#f4f4ff;font:17px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:24px}main{width:100%;max-width:400px;display:grid;gap:16px}
+h1{margin:0 0 8px;font:italic 900 56px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:-2px}h1 span{display:block;color:#28e7ff;text-shadow:0 0 22px #28e7ff88}h1 span+span{color:#ff3d81;padding-left:40px;text-shadow:0 0 22px #ff3d8188}p{margin:0;color:#b9b5d8}b{color:#c6ff3d;letter-spacing:.08em}
+a{display:block;padding:17px;text-align:center;text-decoration:none;font-weight:900;font-style:italic;font-size:20px;background:#c6ff3d;color:#07060f;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}a.plain{background:#2a2450;color:#f4f4ff;font-size:17px}[hidden]{display:none}</style></head>
+<body><main><h1><span>Handy</span><span>Party</span></h1>
+<p id="in" hidden>Du bist eingeladen! Raum <b id="code"></b></p>
+<a id="go" hidden>Mitspielen</a>
+<p id="hint">Klappt es nicht? Dann fehlt dir die App oder die neueste Version. Installiere sie und tippe den Link noch einmal an.</p>
+<a class="plain" href="https://raw.githubusercontent.com/Ulas-lab/handy-party/main/Handy-Party.apk">App für Android laden</a></main>
+<script>
+// Der Raumcode steht hinter dem #, er verlässt das Handy beim Laden dieser Seite also nicht.
+const c = location.hash.slice(1).toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, '').slice(0, 8), here = location.origin + location.pathname;
+if (c.length === 8) {
+  const link = 'intent://raum/' + c + '#Intent;scheme=handyparty;package=de.bensspiele.party;S.browser_fallback_url=' + encodeURIComponent(here + '?fehlt=1#' + c) + ';end';
+  document.getElementById('in').hidden = document.getElementById('go').hidden = false; document.getElementById('code').textContent = c.slice(0, 4) + '-' + c.slice(4); document.getElementById('go').href = link;
+  // Viele Browser öffnen die App gleich von selbst, sonst reicht ein Tipp auf den Knopf.
+  if (/Android/.test(navigator.userAgent) && !location.search) setTimeout(() => { location.href = link; }, 300);
+} else document.getElementById('hint').textContent = 'Spiele für mehrere Handys, in der Nähe sogar ganz ohne Internet.';
+</script></body></html>

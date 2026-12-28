@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.9**
+Aktuelle Version: **0.10**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -62,3 +62,9 @@ Ein neues Spiel ist eine neue Datei in `games/`, eingetragen in `index.html`.
 ## Neue Version veröffentlichen
 
 Version in `app/build.gradle` und hier erhöhen, bauen, `Handy-Party.apk` committen, dann `node dev/version.js "Was ist neu"` ausführen, `version.json` committen und beides hochladen. Erst `version.json` macht das Update auf den Handys sichtbar.
+
+## Spielen über das Internet
+
+„Über Internet spielen“ öffnet einen Raum und verschickt einen Einladungslink. Die Handys verbinden sich direkt miteinander (WebRTC). Damit sie sich finden, tauschen sie über öffentliche MQTT-Vermittler kurz verschlüsselte Verbindungsdaten aus; Adressen stehen oben in `netz.js`. In manchen Netzen, vor allem im Mobilfunk, klappt keine Direktverbindung, dann sagt die App das. Mitspieler sehen gegenseitig ihre Internetadresse.
+
+Der Link führt auf `docs/index.html` (GitHub Pages), die Seite öffnet die App. Testen am PC: `node dev/server.js`; `?netz=200` simuliert langsames Internet, `?dicht=1` eine unmögliche Direktverbindung, `?echt=1` nutzt die echten Vermittler, `?raum=CODE` einen angetippten Link.

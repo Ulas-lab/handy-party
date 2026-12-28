@@ -29,7 +29,7 @@
     destroy() { this.dead = true; Native.action(false); Native.landscape(false); cancelAnimationFrame(this.raf); }
     setIcon(name) { if (this.iconName !== name) { this.iconName = name; this.fire.lastChild.replaceChildren(Looks.svg(name)); } }
     /* Laufzeit bis zum Gastgeber und zurück; nur beim Mitspieler. */
-    funk(ms) { if (!this.funkEl) { this.funkEl = document.createElement('div'); this.funkEl.id = 'funk'; this.chips.after(this.funkEl); } this.funkEl.className = ms > 300 ? 'schlecht' : ms > 150 ? 'lahm' : ''; this.funkEl.textContent = 'Funk ' + Math.round(ms) + ' ms'; }
+    funk(ms, netz) { if (!this.funkEl) { this.funkEl = document.createElement('div'); this.funkEl.id = 'funk'; this.chips.after(this.funkEl); } this.funkEl.className = ms > 300 ? 'schlecht' : ms > 150 ? 'lahm' : ''; this.funkEl.textContent = (netz ? ms > 300 ? 'Internet zu langsam: ' : 'Internet ' : 'Funk ') + Math.round(ms) + ' ms'; }
     setRoom(r) { this.room = r; this.bar(); }
     player(id) { return this.room.players.find(p => p.id === id); }
     color(id) { const p = this.player(id); return p ? COLORS[p.color % 8] : '#888'; }

@@ -16,7 +16,15 @@
     if (m.k === 'msg' && peers.has(m.from)) emit({ type: 'message', id: m.from, data: m.d });
   };
   const cut = id => { peers.delete(id); post(id, 'cut'); };
+  const opt = new URLSearchParams(location.search);
+  if (!opt.get('echt')) { window.NETZ_TREFF = ['ws://' + location.host + '/mqtt']; window.NETZ_ICE = []; } // ?echt=1: öffentliche Vermittler wie auf dem Handy
+  /* ?netz=200 verzögert die Internetverbindung dieses Handys um 200 ms je Richtung. ?dicht=1: Direktverbindung klappt nie. */
+  const far = +opt.get('netz'), raw = RTCDataChannel.prototype.send;
+  if (far) RTCDataChannel.prototype.send = function (d) { setTimeout(() => { if (this.readyState === 'open') raw.call(this, d); }, far * 2); };
+  if (opt.get('dicht')) window.NETZ_ICE = [{ urls: 'stun:127.0.0.1:9' }], RTCPeerConnection.prototype.setRemoteDescription = () => Promise.resolve();
   window.Native = {
+    invite() { return opt.get('raum') || ''; },
+    share(t) { window.shared = t; },
     host(n) { hosting = n; post(null, 'here', n); emit({ type: 'hosting' }); },
     discover() { looking = true; post(null, 'who'); },
     connect(id) { looking = false; post(id, 'join'); },

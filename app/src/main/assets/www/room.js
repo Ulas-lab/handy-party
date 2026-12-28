@@ -37,7 +37,7 @@
 
     addPlayer(ep, name, token, bot) {
       let color = 0; while (this.players.some(p => p.color === color)) color++;
-      const p = { id: this.nextId++, name: cleanName(name), token, ep, online: true, since: this.now(), score: 0, color, bot: !!bot };
+      const p = { id: this.nextId++, name: cleanName(name), token, ep, online: true, since: this.now(), score: 0, color, bot: !!bot, net: null };
       this.players.push(p);
       this.sync(p);
     }
@@ -53,11 +53,14 @@
       return true;
     }
     byEp(ep) { return this.players.find(p => p.ep === ep); }
-    send(p, msg, skippable) { if (p.online && !p.bot) this.sendRaw(p.ep, msg, !!skippable); }
+    send(p, msg, skippable) {
+      if (!p.online || p.bot) return;
+      this.sendRaw(p.ep, msg, !!skippable);
+    }
     all(msg, skippable) { this.players.forEach(p => this.send(p, msg, skippable)); }
 
     broadcastRoom() {
-      const players = this.players.map(q => ({ id: q.id, name: q.name, online: q.online, score: q.score, color: q.color, host: q.ep === ME, bot: !!q.bot }));
+      const players = this.players.map(q => ({ id: q.id, name: q.name, online: q.online, score: q.score, color: q.color, host: q.ep === ME, bot: !!q.bot, net: q.online ? q.net : null }));
       this.players.forEach(p => this.send(p, { t: 'room', you: p.id, game: this.gameId, no: this.gameNo, players }));
     }
     /* Spielstand aus Sicht von p: Karten und Schiffe der anderen bleiben geheim. */
@@ -73,9 +76,11 @@
     receive(ep, msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.t === 'hello') return this.hello(ep, msg);
+      if (msg.t === 'ping') return this.sendRaw(ep, { t: 'pong', n: msg.n }, false);
       const p = this.byEp(ep);
       if (!p) return;
       if (msg.t === 'bye') return this.remove(p);
+      if (msg.t === 'netz' && [0, 1, 2].includes(msg.level)) { p.net = { level: msg.level, ms: Math.min(9999, Math.round(+msg.ms) || 0) }; return this.broadcastRoom(); }
       if (msg.t === 'act' && Number.isInteger(msg.q)) this.sendRaw(ep, { t: 'ok', q: msg.q }, false);
       if (msg.t === 'act' && this.game && msg.no === this.gameNo && msg.a && typeof msg.a === 'object') this.game.input(p.id, msg.a);
     }
@@ -86,7 +91,7 @@
       const known = token && this.players.find(p => p.token === token);
       if (known) {
         if (known.online && known.ep !== ep) this.drop(known.ep);
-        Object.assign(known, { ep, online: true, since: this.now(), left: false });
+        Object.assign(known, { ep, online: true, since: this.now(), left: false, net: null });
         return this.sync(known);
       }
       if (this.full() && !this.players.some(p => p.bot)) return this.refuse(ep, 'Der Raum ist voll.');

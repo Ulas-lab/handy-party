@@ -1,8 +1,8 @@
 {
-  "code": 10,
-  "name": "0.9",
-  "notes": "Neues Spiel: Robo-Rumble",
-  "size": 2583158,
-  "sha256": "3da761f3b468cdcb79b042ec124ecf4eeab1037d70e9992486e31dc3f101b651",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/cdfe8ce53b0c96b3da566f4ad104221b87022415/Handy-Party.apk"
+  "code": 11,
+  "name": "0.10",
+  "notes": "Über Internet spielen: Link schicken, antippen, los",
+  "size": 2602259,
+  "sha256": "4331d6bf84a0dd095a14fa35d0cb474e89f7df7c51dda2b52202608e94b3216b",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/a3543b61254974a01a732ebf0bd2aabde82d13ab/Handy-Party.apk"
 }

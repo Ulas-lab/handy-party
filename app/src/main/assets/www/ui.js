@@ -177,6 +177,28 @@
       n > 0 && el('div', { className: 'row levels' }, names.map((t, i) => btn(t, () => { host.level = i; store.set('level', i); render(); }, 'small' + (host.level === i ? '' : ' plain')))));
   }
 
+  // ---------- Spielauswahl in Gruppen ----------
+  const GROUPS = [
+    ['zuletzt', 'Zuletzt', 'uhr', 'Zuletzt gespielt'],
+    ['kampf', 'Kampf', 'fire', 'Schießen, sprengen, rempeln', ['tanks', 'bombs', 'jagd', 'sumo']],
+    ['tempo', 'Tempo', 'tempo', 'Fahren, flitzen, springen', ['tron', 'crash', 'hockey', 'lava']],
+    ['brett', 'Brett', 'krone', 'Brettspiele zum Überlegen', ['schach', 'muehle', 'dame', 'vier', 'schiffe']],
+    ['karten', 'Karten', 'karten', 'Karten, Würfel und Raten', ['karten', 'wuerfel', 'rauswurf', 'galgen']]
+  ];
+  const recent = () => (store.get('zuletzt') || '').split(',').filter(id => Games[id]);
+  function play(id) { if (host.start(id)) store.set('zuletzt', [id, ...recent().filter(q => q !== id)].slice(0, 5).join(',')); }
+  const gameCard = id => { const g = Games[id]; return el('button', { className: 'game', disabled: !host.fits(g), onclick: () => play(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler, Handy ' + (g.client.quer ? 'quer' : 'hoch')))); };
+  const thinkRow = () => el('div', { className: 'row zeit' }, el('span', { className: 'note' }, 'Bedenkzeit'), [[0, 'Ohne Limit'], [60, '60 Sek.']].map(([sec, t]) => el('button', { className: 'small' + (host.think === sec ? '' : ' plain'), onclick: e => { host.think = sec; store.set('think', sec); e.target.closest('.zeit').replaceWith(thinkRow()); } }, t)));
+  function gameList() {
+    const box = el('div', { className: 'auswahl' }), tabs = GROUPS.filter(g => g[0] !== 'zuletzt' || recent().length);
+    const show = () => {
+      const now = tabs.find(g => g[0] === store.get('gruppe')) || tabs.find(g => g[0] === 'kampf'), ids = now[4] || recent();
+      box.replaceChildren(el('div', { className: 'tabs' }, tabs.map(g => { const t = el('button', { className: g === now ? '' : 'plain', onclick: () => { store.set('gruppe', g[0]); show(); } }, Looks.svg(g[2]), g[1]); t.setAttribute('aria-pressed', g === now); return t; })),
+        el('div', { className: 'kind' }, now[3]), ids.some(id => Games[id].client.tisch) ? thinkRow() : '', ...ids.map(gameCard));
+    };
+    show(); return box;
+  }
+
   function render() {
     if (arena) return;
     if (mode === 'home') {
@@ -196,12 +218,10 @@
       const on = room.players.filter(p => p.online).length;
       page(el('h1', null, host && host.solo ? 'Alleine zocken' : 'Die Runde'), host && reqCards(),
         el('div', { className: 'card' }, [...room.players].sort((a, b) => b.score - a.score).map(p => el('div', { className: 'row' + (p.online ? '' : ' off') }, dot(p.color), el('b', null, p.name + (p.id === room.you ? ' (du)' : '')), p.host && !(host && host.solo) && el('span', { className: 'note' }, 'Gastgeber'), p.bot && el('span', { className: 'note' }, 'Computer'), !p.online && el('span', { className: 'note' }, 'weg'), el('span', { className: 'pts' }, p.score)))),
-        host && botCard(), klangRow(), host && el('div', { className: 'card' }, el('div', { className: 'row' }, el('b', null, 'Bedenkzeit'), el('span', { className: 'note' }, 'Karten, Brett, Würfel')), el('div', { className: 'row levels' },
-          [[0, 'Ohne Limit'], [60, '60 Sekunden']].map(([s, t]) => btn(t, () => { host.think = s; store.set('think', s); render(); }, 'small' + (host.think === s ? '' : ' plain'))))), Klang.failed && el('div', { className: 'note' }, 'Dieses Handy hat keine Sprachausgabe. Installiere „Sprachdienste von Google“, dann spricht der Roboter.'),
-        host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'),
-          [[false, 'Action'], [true, 'Karten, Brett und Würfel']].map(([tisch, title]) => [el('div', { className: 'kind' }, title),
-            Object.entries(Games).filter(([, g]) => !!g.client.tisch === tisch).map(([id, g]) => el('button', { className: 'game', disabled: !host.fits(g), onclick: () => host.start(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler, Handy ' + (g.client.quer ? 'quer' : 'hoch')))))]))
+        host && botCard(),
+        host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'), gameList())
           : el('div', { className: 'sub' }, 'Der Gastgeber sucht das nächste Spiel aus.'),
+        klangRow(), Klang.failed && el('div', { className: 'note' }, 'Dieses Handy hat keine Sprachausgabe. Installiere „Sprachdienste von Google“, dann spricht der Roboter.'),
         el('div', { className: 'grow' }), btn('Raum verlassen', askLeave, 'plain'));
       if (result) {
         const r = result;

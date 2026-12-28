@@ -230,3 +230,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 /* Updates */
 .upd:empty{display:none}.upd .card{display:grid;gap:10px;border-left:4px solid var(--lime)}
 .balken{height:12px;background:#2a2450;border-radius:6px;overflow:hidden}.balken i{display:block;height:100%;background:var(--lime);transition:width .2s}
+/* Spielauswahl */
+.auswahl{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.tabs{display:flex;gap:5px}.tabs button{--c:9px;flex:1 1 0;min-width:0;padding:9px 0 7px;font-size:14px;display:grid;justify-items:center;gap:3px}.tabs .ico{font-size:23px}
+.zeit{gap:8px}.zeit .note{flex:1}
+.auswahl .game{margin:0}

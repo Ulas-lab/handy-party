@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.7**
+Aktuelle Version: **0.7.1**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.

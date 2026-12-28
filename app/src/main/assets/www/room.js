@@ -1,7 +1,7 @@
 /* Raumlogik des Gastgebers: Mitspieler, Punkte, laufendes Spiel. Ohne DOM, damit sie in Node testbar ist. */
 (function (root) {
   'use strict';
-  const MAX_PLAYERS = 8, VERSION = 3, ME = '@me';
+  const MAX_PLAYERS = 8, VERSION = 4, ME = '@me';
   const BOT_NAMES = ['Robo', 'Blitz', 'Pixel', 'Zack', 'Krümel', 'Turbo', 'Schraube'];
   const cleanName = n => String(n == null ? '' : n).replace(/[\u0000-\u001f|]/g, '').trim().slice(0, 12) || 'Spieler';
 
@@ -48,12 +48,14 @@
       const players = this.players.map(q => ({ id: q.id, name: q.name, online: q.online, score: q.score, color: q.color, host: q.ep === ME, bot: !!q.bot }));
       this.players.forEach(p => this.send(p, { t: 'room', you: p.id, game: this.gameId, no: this.gameNo, players }));
     }
-    mapMsg() { return { t: 'map', no: this.gameNo, m: this.game.map() }; }
+    /* Spielstand aus Sicht von p: Karten und Schiffe der anderen bleiben geheim. */
+    mapMsg(p) { return { t: 'map', no: this.gameNo, m: this.game.map(p.id) }; }
+    allMaps() { this.players.forEach(p => { if (p.online && !p.bot) this.send(p, this.mapMsg(p)); }); }
 
     /* Neuer oder zurückgekehrter Spieler: Raum an alle, kompletter Spielstand an ihn. */
     sync(p) {
       this.broadcastRoom();
-      if (this.game) this.send(p, this.mapMsg());
+      if (this.game) this.send(p, this.mapMsg(p));
     }
 
     receive(ep, msg) {
@@ -127,7 +129,7 @@
       });
       this.mapRev = this.game.mapRev;
       this.broadcastRoom();
-      this.all(this.mapMsg());
+      this.allMaps();
       return true;
     }
 
@@ -141,7 +143,7 @@
         if (this.game.done) return this.finish(true);
       }
       if (!this.game) return;
-      if (this.game.mapRev !== this.mapRev) { this.mapRev = this.game.mapRev; this.all(this.mapMsg()); }
+      if (this.game.mapRev !== this.mapRev) { this.mapRev = this.game.mapRev; this.allMaps(); }
       const s = this.game.takeSnap();
       if (s) this.all({ t: 's', no: this.gameNo, s }, !this.game.reliable);
     }

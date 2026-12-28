@@ -17,7 +17,7 @@ for (const id of (process.env.SPIELE || 'tron,tanks,bombs').split(',')) test(id 
 test('Allein: Mensch und zwei Computer, Gegner machen Platz für echte Spieler', () => {
   let t = 0; const box = [], h = new Room.Host({ name: 'Ben', games: Games, now: () => t, rng: rng(5), send: (ep, m) => box.push([ep, m]) });
   h.addBot(); h.addBot(); assert.deepEqual(h.players.map(p => !!p.bot), [false, true, true]);
-  for (const g of Object.keys(Games)) { assert(h.start(g)); for (let i = 0; i < 6e4 && h.game; i++) { t += 12; h.tick(); } assert.equal(h.game, null, g); }
+  for (const g of Object.keys(Games).filter(k => !Games[k].client.tisch)) { assert(h.start(g)); for (let i = 0; i < 6e4 && h.game; i++) { t += 12; h.tick(); } assert.equal(h.game, null, g); }
   assert(box.every(([ep]) => ep === Room.ME)); assert(h.players.slice(1).some(p => p.score > 0));
   for (let i = 0; i < 9; i++) h.addBot(); assert.equal(h.players.length, 8); assert.equal(new Set(h.players.map(p => p.name)).size, 8);
   h.receive('A', { t: 'hello', v: Room.VERSION, name: 'Mia', token: 'x' }); h.answer('A', true);

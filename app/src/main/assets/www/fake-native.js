@@ -23,7 +23,10 @@
     send(id, d) { post(id, 'msg', d); },
     disconnect: cut,
     stop() { hosting = null; looking = false; [...peers].forEach(cut); },
-    vibrate() {}, exit() {}, version() { return 'Test'; }, update() {},
+    vibrate() {},
+    /* Sprachausgabe des PCs über dev/server.js. */
+    say(t) { fetch('/say?t=' + encodeURIComponent(t)).then(r => r.ok ? r.arrayBuffer() : null).then(b => emit({ type: 'voice', id: t, data: b ? btoa(Array.from(new Uint8Array(b), x => String.fromCharCode(x)).join('')) : '' })); },
+    exit() {}, version() { return 'Test'; }, update() {},
     landscape(on) { if (window.frameElement) frameElement.classList.toggle('quer', on); }
   };
   addEventListener('pagehide', () => Native.stop());

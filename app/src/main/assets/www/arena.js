@@ -1,19 +1,8 @@
-/* Spielfläche: Canvas, flüssige Darstellung zwischen Spielständen, Steuerung, Effekte, Töne. */
+/* Spielfläche: Canvas, flüssige Darstellung zwischen Spielständen, Steuerung, Effekte. */
 (function (root) {
   'use strict';
 
-  let ac = null;
-  function sound(name) {
-    try {
-      ac = ac || new AudioContext();
-      if (ac.state === 'suspended') ac.resume();
-      const [f, to, len, type, vol] = { boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17] }[name];
-      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-      o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
-    } catch (e) { /* Ohne Ton weiterspielen. */ }
-  }
+  const sound = name => root.playSound(name);
 
   class Arena {
     constructor(el, def, o) {
@@ -43,6 +32,7 @@
 
     // ---------- Nachrichten ----------
     onMap(m) {
+      Klang.Ansage.map(this.S && this.S.map, m, id => { const p = this.player(id); return p ? p.name : ''; });
       const fresh = !this.S || this.S.map.round !== m.round;
       if (fresh) { this.snaps = []; this.S = { snap: null, color: id => this.color(id) }; }
       this.S.map = m; this.mapAt = performance.now();
@@ -202,5 +192,5 @@
       }
     }
   }
-  root.Arena = Arena; root.playSound = sound;
+  root.Arena = Arena;
 })(window);

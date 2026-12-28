@@ -75,3 +75,114 @@ button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 #play.quer #stick{left:7px;top:auto;bottom:34px;width:112px;height:112px}
 #play.quer #stick i{width:48px;height:48px;margin:-24px}
 #play.quer #swipe{left:10px;top:auto;bottom:34px;height:108px;width:104px;max-width:none;font-size:14px;text-align:center}
+.klang button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px}
+/* ---------- Brett-, Karten- und Würfelspiele ---------- */
+#tisch{height:100%;display:flex;flex-direction:column;background:radial-gradient(90% 60% at 50% 45%,#15123a,var(--ink));touch-action:manipulation}
+#feld{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:4px 10px}
+#dran{flex:none;min-height:34px;padding:4px 12px 10px;text-align:center;font-weight:800;color:var(--dim)}
+#dran.ich{color:var(--lime)}
+.chip.zug{outline:2px solid #fff;outline-offset:1px}
+#bar .chips{padding:4px 3px}
+.banner{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);background:#07060fe8;border-top:4px solid var(--g);padding:18px 14px;text-align:center;pointer-events:none;z-index:3;display:grid;gap:4px}
+.banner b{font-size:34px;line-height:1.1;font-weight:900;font-style:italic;color:var(--g)}
+.banner.spaet{animation:da .3s .7s both}
+@keyframes da{from{opacity:0}}
+.knoepfe{display:flex;gap:10px;width:100%;max-width:420px}
+.knoepfe button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 8px;font-size:17px}
+/* Karten */
+.sitze{display:flex;gap:14px;justify-content:center;flex:none;max-width:100%}
+.sitz{text-align:center;font-size:12px;color:var(--dim);border-top:3px solid var(--g);padding:2px 8px;min-width:56px}
+.sitz.zug{background:#ffffff1c;color:#fff}
+.sitz b{display:block;font-size:14px;color:var(--text)}
+.faecher{display:flex;justify-content:center;padding-left:8px;height:19px;margin:1px 0}
+.faecher i{width:13px;height:18px;margin-left:-8px;border-radius:3px;background:#1d1840;border:1px solid var(--g)}
+.karte{--c:0;flex:none;width:62px;height:92px;min-height:0;padding:0;clip-path:none;position:relative;border-radius:10px;border:3px solid var(--k);background:#0d0b1d;color:var(--k);display:grid;place-items:center;font-weight:900;font-style:italic;font-size:40px;line-height:1}
+.karte i{display:block;position:relative;z-index:1}
+.karte u{position:absolute;inset:5px;border-radius:6px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;opacity:.85}
+.karte.bunt i{color:#fff;text-shadow:0 0 5px #000,0 0 5px #000,0 0 3px #000}
+.mitte{display:flex;align-items:center;justify-content:center;gap:16px;flex:none}
+.ablage{border-radius:14px;padding:5px;background:color-mix(in srgb,var(--k) 25%,transparent);box-shadow:0 0 30px color-mix(in srgb,var(--k) 55%,transparent)}
+.farbe{display:grid;justify-items:center;color:var(--k);font-size:16px;font-style:italic;width:62px}
+.farbe .ico{font-size:30px}.farbe .links{transform:scaleX(-1)}
+.stapel{--k:var(--line);color:var(--dim);background:repeating-linear-gradient(45deg,#17132e 0 7px,#221c47 7px 14px)}
+.stapel i{font-size:17px}
+.stapel.geht{border-color:#fff;color:#fff}
+.stapel:disabled{opacity:.75}
+.uno{background:var(--pink);color:#fff;font-size:24px;animation:puls .5s infinite alternate}
+@keyframes puls{to{transform:scale(1.1)}}
+.hand{display:flex;gap:4px;max-width:100%;overflow-x:auto;padding:14px 6px 4px;flex:none;touch-action:pan-x}
+.hand .karte{opacity:.42}
+.hand .karte.geht{opacity:1;transform:translateY(-9px);box-shadow:0 0 14px color-mix(in srgb,var(--k) 50%,transparent)}
+.hand .karte.neu{outline:3px solid #fff}
+.wahl{position:absolute;inset:0;background:#07060fe6;z-index:2;display:grid;place-content:center;gap:12px;text-align:center;font-size:20px}
+.wahl div{display:flex;gap:10px}.wahl button{min-width:104px}
+/* Flotten-Kampf */
+.reiter{display:flex;gap:8px;width:100%;max-width:420px}
+.reiter button{--c:8px;flex:1;min-height:40px;padding:4px;font-size:16px;white-space:nowrap;overflow:hidden}
+.see{display:grid;grid-template-columns:repeat(10,1fr);width:min(100%,calc(100vh - 330px),420px);aspect-ratio:1;gap:1px;background:#1e4a72;border:2px solid var(--g);flex:none}
+.see>*{clip-path:none;padding:0;min-height:0;background:#0a1a2e;position:relative;display:grid;place-items:center;font-size:0}
+.see .m4{background:#0c2742}
+.see .schiff{background:#0a1a2e}
+.see .schiff::before{content:"";position:absolute;inset:12% 0;background:var(--g)}
+.see .schiff.hoch::before{inset:0 12%}
+.see .bug::before{border-radius:50% 0 0 50%;left:8%}.see .heck::before{border-radius:0 40% 40% 0;right:8%}
+.see .hoch.bug::before{border-radius:50% 50% 0 0;left:12%;top:8%}.see .hoch.heck::before{border-radius:0 0 40% 40%;right:12%;bottom:8%}
+.see i{position:relative;border-radius:50%}
+.see .m1 i{width:32%;height:32%;background:#8fc7ff}
+.see .m4 i{width:14%;height:14%;background:#3f77a8}
+.see .m2 i{width:62%;height:62%;background:#ff6a3d;box-shadow:0 0 9px #ff6a3d,inset 0 0 0 3px #ffd9a0}
+.see .m3{background:#4a1230}.see .m3 i{width:70%;height:70%;border-radius:0;background:linear-gradient(45deg,#0000 42%,#ff3d81 42% 58%,#0000 58%),linear-gradient(-45deg,#0000 42%,#ff3d81 42% 58%,#0000 58%)}
+.see .visier{outline:3px solid #fff;outline-offset:-3px;background:#28608f;z-index:1}
+.see .frisch i{animation:rein .45s}
+@keyframes rein{from{transform:scale(3);opacity:0}}
+.see.bau{touch-action:none;width:min(100%,calc(100vh - 230px),420px)}
+.hinweis{color:var(--dim);text-align:center}
+.unten{display:flex;gap:14px;width:100%;max-width:420px;align-items:center}
+.klein{width:140px;flex:none}.klein .see{width:100%}
+.klein.alarm{animation:wackel .3s}
+@keyframes wackel{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.rechts{flex:1;display:grid;gap:8px}.rechts small{color:var(--dim)}
+.flotte{display:flex;flex-wrap:wrap;gap:5px;min-height:28px;align-content:start}.flotte i{height:11px;border-radius:6px}
+.feuer{background:#ff6a3d}
+/* Dame und Vier-Knaller */
+.brett{display:grid;flex:none}
+.brett button{clip-path:none;padding:0;min-height:0;aspect-ratio:1;position:relative;display:grid;place-items:center}
+.brett button:active{transform:none}
+.acht{grid-template-columns:repeat(8,1fr);width:min(100%,calc(100vh - 210px),460px);border:3px solid var(--line)}
+.f{background:#100d22}.f.dunkel{background:#2a2358}
+.f.letzt.dunkel{background:#3f3686}
+.f.hin::after{content:"";width:34%;height:34%;border-radius:50%;background:var(--lime);box-shadow:0 0 14px var(--lime)}
+.stein{width:80%;height:80%;border-radius:50%;background:#0a0916;border:4px solid var(--g);box-shadow:0 0 12px color-mix(in srgb,var(--g) 55%,transparent),inset 0 0 0 4px #0a0916,inset 0 0 0 6px color-mix(in srgb,var(--g) 60%,transparent);display:grid;place-items:center;color:var(--g);font-size:20px;z-index:1}
+.stein.geht{background:color-mix(in srgb,var(--g) 32%,#0a0916)}
+.stein.wahl1{outline:3px solid #fff}
+.seite{width:min(100%,460px);border-left:5px solid var(--g);padding-left:10px;color:var(--text)}
+.vier{grid-template-columns:repeat(var(--n),1fr);width:min(100%,calc((100vh - 200px) * var(--n) / var(--h)),460px);background:#211b4a;padding:6px;border-radius:12px;overflow:hidden}
+.vier button{background:none}
+.loch::before{content:"";position:absolute;inset:7%;border-radius:50%;background:#07060f}
+.chipp{width:84%;height:84%;border-radius:50%;border:5px solid var(--g);background:color-mix(in srgb,var(--g) 30%,#0a0916);z-index:1}
+.sieg .chipp{background:#fff;animation:puls .4s infinite alternate}
+.vier.bombe{box-shadow:0 0 0 4px #ffb01f}
+.knall::after{content:"";position:absolute;inset:-20%;border-radius:50%;background:radial-gradient(#fff,#ffb01f 35%,#ff3d8100 70%);animation:weg .6s both;z-index:2}
+@keyframes weg{to{opacity:0;transform:scale(1.7)}}
+/* Würfel-Fieber */
+.block{width:100%;max-width:480px;flex:0 1 auto;min-height:0;overflow:auto}
+.block table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.block th{text-align:left;font-weight:600;color:#d5d2ee;white-space:nowrap;padding:0 8px 0 4px;width:1%;position:sticky;left:0;background:#0e0b20;z-index:1}
+.block tr{height:clamp(27px,calc((100vh - 270px) / 16),38px);border-bottom:1px solid #2a2450}
+.block td{text-align:center;min-width:42px;color:var(--dim)}
+.block td.ich{color:#fff;font-weight:800;background:#ffffff0d}
+.block td.kopf{font-weight:900;font-style:italic}
+.block .summe{background:#1d1840}
+.trag{clip-path:none;width:100%;min-height:0;height:clamp(25px,calc((100vh - 270px) / 16 - 2px),36px);padding:0;font-size:16px;background:#33420f;color:var(--lime);border-radius:5px}
+.trag.null{background:#221d40;color:#a9a3d3}
+.block .frisch{animation:hell 1.2s}
+@keyframes hell{from{background:#fff;color:#000}}
+.becher{width:100%;max-width:480px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;flex:none}
+.wuerfel{display:flex;gap:9px;min-width:0;justify-content:center}
+.w{clip-path:none;flex:1 1 0;min-width:0;max-width:56px;aspect-ratio:1;min-height:0;padding:8px;border-radius:12px;background:#0d0b1d;border:3px solid #7f78b8;display:grid;grid-template-columns:repeat(3,1fr);place-items:center}
+.w:disabled{opacity:.75}
+.w i{width:9px;height:9px;border-radius:50%}.w i.an{background:#fff}
+.w.halt{border-color:var(--g);background:color-mix(in srgb,var(--g) 28%,#0d0b1d);transform:translateY(-6px)}
+.w.roll{animation:roll .42s both}
+@keyframes roll{from{transform:rotate(-320deg) translateY(-50px) scale(.6)}}
+@media (prefers-reduced-motion:reduce){#tisch *{animation:none!important}}

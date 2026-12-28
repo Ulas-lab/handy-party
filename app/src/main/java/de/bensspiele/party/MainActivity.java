@@ -8,11 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -39,13 +43,18 @@ import com.google.android.gms.nearby.connection.Strategy;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Duenne native Huelle: stellt der Weboberflaeche (assets/www) die Funkverbindung bereit.
@@ -64,11 +73,21 @@ public class MainActivity extends Activity {
     /** Noch nicht uebertragene Nachrichten je Gegenstelle; nur im UI-Thread benutzt. */
     private final Map<String, Set<Long>> pending = new HashMap<>();
 
+    private TextToSpeech tts;
+    private boolean ttsStarted;
+    private boolean ttsReady;
+    private int spoken;
+    /** Ansagen, die auf den Start der Sprachausgabe warten; nur im UI-Thread benutzt. */
+    private final List<String> unspoken = new ArrayList<>();
+    /** Laufende Sprachauftraege: Nummer -> Text. */
+    private final Map<String, String> speaking = new ConcurrentHashMap<>();
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         nearby = Nearby.getConnectionsClient(this);
 
         web = new WebView(this);
@@ -77,6 +96,7 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setTextZoom(100);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -105,6 +125,7 @@ public class MainActivity extends Activity {
         nearby.stopAdvertising();
         nearby.stopDiscovery();
         nearby.stopAllEndpoints();
+        if (tts != null) tts.shutdown();
         web.destroy();
         web = null;
         super.onDestroy();
@@ -133,6 +154,86 @@ public class MainActivity extends Activity {
     private void emitError(String what, Exception e) {
         int code = e instanceof ApiException ? ((ApiException) e).getStatusCode() : -1;
         emit("error", null, "text", what + " (" + code + ")");
+    }
+
+    // ---------- Sprachausgabe ----------
+
+    /** Spricht den Text in eine WAV-Datei und reicht sie an JavaScript weiter; den Robotereffekt macht klang.js. */
+    private void speak(String text) {
+        if (web == null) return;
+        if (ttsStarted) {
+            if (ttsReady) record(text);
+            else voice(text, "");
+            return;
+        }
+        unspoken.add(text);
+        if (tts == null) {
+            tts = new TextToSpeech(this, status -> runOnUiThread(() -> startVoice(status == TextToSpeech.SUCCESS)));
+        }
+    }
+
+    private void startVoice(boolean ok) {
+        if (web == null) return;
+        ttsStarted = true;
+        if (ok) {
+            // Englisch wie am Spielautomaten; fehlt es, spricht die Sprache des Handys.
+            ttsReady = tts.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE
+                    || tts.setLanguage(Locale.getDefault()) >= TextToSpeech.LANG_AVAILABLE;
+            tts.setPitch(0.75f);
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String id) { }
+
+                @Override
+                public void onDone(String id) {
+                    finishVoice(id, true);
+                }
+
+                @Override
+                public void onError(String id) {
+                    finishVoice(id, false);
+                }
+            });
+        }
+        for (String t : unspoken) speak(t);
+        unspoken.clear();
+    }
+
+    private File voiceFile(String id) {
+        return new File(getCacheDir(), "stimme-" + id + ".wav");
+    }
+
+    private void record(String text) {
+        String id = String.valueOf(++spoken);
+        speaking.put(id, text);
+        if (tts.synthesizeToFile(text, new Bundle(), voiceFile(id), id) != TextToSpeech.SUCCESS) finishVoice(id, false);
+    }
+
+    private void finishVoice(String id, boolean ok) {
+        String text = speaking.remove(id);
+        if (text == null) return;
+        File f = voiceFile(id);
+        String data = "";
+        if (ok) {
+            byte[] b = new byte[(int) f.length()];
+            try (FileInputStream in = new FileInputStream(f)) {
+                int n = 0;
+                while (n < b.length) {
+                    int k = in.read(b, n, b.length - n);
+                    if (k < 0) break;
+                    n += k;
+                }
+                data = Base64.encodeToString(b, Base64.NO_WRAP);
+            } catch (IOException e) {
+                data = ""; // Ohne Ansage weiterspielen.
+            }
+        }
+        if (f.exists() && !f.delete()) f.deleteOnExit();
+        voice(text, data);
+    }
+
+    private void voice(String text, String data) {
+        runOnUiThread(() -> emit("voice", text, "data", data));
     }
 
     // ---------- Berechtigungen ----------
@@ -290,6 +391,11 @@ public class MainActivity extends Activity {
             int d = Math.max(1, Math.min(ms, 500));
             if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE));
             else v.vibrate(d);
+        }
+
+        @JavascriptInterface
+        public void say(String text) {
+            runOnUiThread(() -> speak(text));
         }
 
         @JavascriptInterface

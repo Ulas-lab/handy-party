@@ -23,6 +23,15 @@
   const warn = () => error && el('div', { className: 'warn' }, error);
   const myName = () => Room.cleanName(store.get('name'));
 
+  // ---------- Musik und Stimme ----------
+  /* Nur ein Handy soll Musik machen, sonst klingt es durcheinander: Vorgabe ist an beim Gastgeber, aus bei den anderen. */
+  const klangKey = k => k + (host ? '-gastgeber' : '-gast'), klangOn = k => (store.get(klangKey(k)) || (host ? '1' : '0')) === '1';
+  const klang = () => ['musik', 'stimme'].forEach(k => { if (Klang.on[k] !== klangOn(k)) Klang.set(k, klangOn(k)); });
+  function klangRow() {
+    const b = (k, text, ico) => { const e = btn('', () => { store.set(klangKey(k), klangOn(k) ? '0' : '1'); klang(); show(); if (k === 'stimme' && klangOn(k)) Klang.say('Hello ' + myName() + '!', true); }, 'small'), show = () => { e.className = 'small' + (klangOn(k) ? '' : ' plain'); e.replaceChildren(Looks.svg(ico), text + (klangOn(k) ? ' an' : ' aus')); }; show(); return e; };
+    return el('div', { className: 'row klang' }, b('musik', 'Musik', 'note'), b('stimme', 'Stimme', 'mund'));
+  }
+
   // ---------- Verbindung ----------
   const toHost = m => host ? host.receive(Room.ME, m) : hostEp && Native.send(hostEp, JSON.stringify(m), false);
   function reset(msg) {
@@ -30,7 +39,7 @@
     Native.stop();
     if (arena) arena.destroy();
     host = room = arena = result = hostEp = target = null; arenaNo = -1; requests = []; found.clear(); lost = false; tries = 0;
-    mode = 'home'; error = msg || ''; render();
+    mode = 'home'; error = msg || ''; Klang.music(null); render();
   }
   function openRoom(solo) {
     error = '';
@@ -55,13 +64,14 @@
   function askLeave() {
     if (document.querySelector('.over.quit')) return;
     const o = over(el('h2', null, host ? (host.solo ? 'Spiel beenden?' : 'Raum für alle schließen?') : 'Raum verlassen?'),
-      host && room && room.game && btn('Nur dieses Spiel beenden', () => { o.remove(); host.finish(false); }, 'blue'),
+      klangRow(), host && room && room.game && btn('Nur dieses Spiel beenden', () => { o.remove(); host.finish(false); }, 'blue'),
       btn(host ? (host.solo ? 'Zum Startbildschirm' : 'Raum schließen') : 'Verlassen', leave), btn('Weiterspielen', () => o.remove(), 'plain'));
     o.classList.add('quit');
   }
 
   window.onNative = json => {
     const e = JSON.parse(json);
+    if (e.type === 'voice') return Klang.heard(e.id, e.data);
     if (e.type === 'back') { if (mode === 'home') Native.exit(); else if (mode === 'room') askLeave(); else reset(); }
     else if (e.type === 'denied') reset('Ohne die Berechtigung „Geräte in der Nähe“ (auf älteren Handys „Standort“) finden sich die Handys nicht. Tippe noch einmal oder erlaube sie in den Android-Einstellungen der App.');
     else if (e.type === 'error') { if (lost) redial(); else reset(e.text.startsWith('Kein Browser') ? e.text + '.' : e.text + '. Sind Bluetooth und WLAN an? Auf älteren Handys muss auch der Standort an sein.'); }
@@ -95,11 +105,12 @@
         if (arenaNo !== m.no || !arena) {
           if (arena) arena.destroy();
           result = null; arenaNo = m.no; Looks.Backdrop.stop();
-          arena = new Arena(app, Games[m.game], { room, act: a => toHost({ t: 'act', no: arenaNo, a }), onQuit: askLeave });
+          klang(); Klang.music(m.game); Klang.Ansage.start(m.players.filter(p => p.online).map(p => p.name));
+          arena = new (Games[m.game].client.tisch ? Tisch : Arena)(app, Games[m.game], { room, act: a => toHost({ t: 'act', no: arenaNo, a }), onQuit: askLeave });
         } else arena.setRoom(m);
-      } else { if (arena) { arena.destroy(); arena = null; } render(); }
+      } else { if (arena) { arena.destroy(); arena = null; } klang(); Klang.music('menu'); render(); }
     }
-    else if (m.t === 'result') { if (m.rows.length) result = m; render(); }
+    else if (m.t === 'result') { if (m.rows.length) { result = m; Klang.Ansage.result(m.rows); } render(); }
     else if (!arena || m.no !== arenaNo) return;
     else if (m.t === 'map') arena.onMap(m.m);
     else if (m.t === 's') arena.onSnap(m.s);
@@ -141,10 +152,10 @@
       const on = room.players.filter(p => p.online).length;
       page(el('h1', null, host && host.solo ? 'Alleine zocken' : 'Die Runde'), host && reqCards(),
         el('div', { className: 'card' }, [...room.players].sort((a, b) => b.score - a.score).map(p => el('div', { className: 'row' + (p.online ? '' : ' off') }, dot(p.color), el('b', null, p.name + (p.id === room.you ? ' (du)' : '')), p.host && !(host && host.solo) && el('span', { className: 'note' }, 'Gastgeber'), p.bot && el('span', { className: 'note' }, 'Computer'), !p.online && el('span', { className: 'note' }, 'weg'), el('span', { className: 'pts' }, p.score)))),
-        host && botCard(),
+        host && botCard(), klangRow(), Klang.failed && el('div', { className: 'note' }, 'Dieses Handy hat keine Sprachausgabe. Installiere „Sprachdienste von Google“, dann spricht der Roboter.'),
         host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'),
-          [[true, 'Handy quer'], [false, 'Handy hoch']].map(([quer, title]) => [el('div', { className: 'kind' }, title),
-            Object.entries(Games).filter(([, g]) => !!g.client.quer === quer).map(([id, g]) => el('button', { className: 'game', disabled: !host.fits(g), onclick: () => host.start(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler'))))]))
+          [[false, 'Action'], [true, 'Karten, Brett und Würfel']].map(([tisch, title]) => [el('div', { className: 'kind' }, title),
+            Object.entries(Games).filter(([, g]) => !!g.client.tisch === tisch).map(([id, g]) => el('button', { className: 'game', disabled: !host.fits(g), onclick: () => host.start(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler, Handy ' + (g.client.quer ? 'quer' : 'hoch')))))]))
           : el('div', { className: 'sub' }, 'Der Gastgeber sucht das nächste Spiel aus.'),
         el('div', { className: 'grow' }), btn('Raum verlassen', askLeave, 'plain'));
       if (result) {

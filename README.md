@@ -1,11 +1,11 @@
 # Handy-Party
 
-Action-Minispiele für 2 bis 8 Android-Handys, **ganz ohne Internet**. Einer öffnet den Raum, die anderen spielen mit.
+Action-, Karten-, Brett- und Würfelspiele für 2 bis 8 Android-Handys, **ganz ohne Internet**. Einer öffnet den Raum, die anderen spielen mit.
 Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.4**
+Aktuelle Version: **0.5**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -15,7 +15,9 @@ Nötig sind Android 7 oder neuer und die Google-Dienste. Die Handys verbinden si
 
 ## Spiele
 
-Alle Spiele laufen im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
+### Action
+
+Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 
 - **Panzer-Duell** (2–8): Schüsse prallen ab, auch auf dich
 - **Tron-Arena** (2–8): Fahr in keine Spur
@@ -26,6 +28,20 @@ Alle Spiele laufen im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Sumo-Kugeln** (2–4): Rempel alle von der Plattform
 - **Lava-Flucht** (2–4): Spring nach oben, bevor die Lava kommt
 
+### Karten, Brett und Würfel
+
+Hochkant, nur Karten-Chaos im Querformat.
+
+- **Karten-Chaos** (2–8): wie Uno, bei der letzten Karte „Uno!“ drücken
+- **Flotten-Kampf** (2–4): Schiffe versenken
+- **Neon-Dame** (2–4): zu dritt oder viert in zwei Teams
+- **Würfel-Fieber** (2–8): wie Kniffel, aber alle würfeln gleichzeitig
+- **Vier-Knaller** (2–4): Vier gewinnt, jeder hat pro Runde eine Bombe
+
+## Musik und Roboterstimme
+
+Jedes Spiel hat eigene Retro-Musik, und ein Roboter sagt Sieger und Verlierer an. Beides kommt vom Handy des Gastgebers; in der Runde lässt es sich auf jedem Handy ein- und ausschalten. Die Stimme nutzt die Sprachausgabe des Handys.
+
 ## Für Entwickler
 
 - **Bauen:** `.\gradlew.bat assembleDebug` (Android-SDK-Pfad in `local.properties`), Ergebnis in `%USERPROFILE%\.handy-party-build\app\outputs\apk\debug`.
@@ -33,5 +49,5 @@ Alle Spiele laufen im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Am PC ausprobieren:** `node dev/server.js`, dann http://localhost:8347 (drei simulierte Handys).
 
 Aufbau in `app/src/main/assets/www`: `room.js` (Raum, Gastgeber rechnet alles), `games/match.js` (Runden und Punkte),
-`games/*.js` (je ein Spiel mit Regeln, Computergegner und Zeichnung), `arena.js` (Bild, Steuerung, Ton), `ui.js` (Bildschirme, Verbindung).
+`games/*.js` (je ein Spiel mit Regeln, Computergegner und Zeichnung), `games/brett.js` und `tisch.js` (Ablauf und Ansicht der Brettspiele), `arena.js` (Bild und Steuerung der Actionspiele), `klang.js` (Musik, Geräusche, Stimme), `ui.js` (Bildschirme, Verbindung).
 Ein neues Spiel ist eine neue Datei in `games/`, eingetragen in `index.html`.

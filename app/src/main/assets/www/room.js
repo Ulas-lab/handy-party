@@ -1,8 +1,9 @@
 /* Raumlogik des Gastgebers: Mitspieler, Punkte, laufendes Spiel. Ohne DOM, damit sie in Node testbar ist. */
 (function (root) {
   'use strict';
-  const MAX_PLAYERS = 8, VERSION = 5, ME = '@me';
+  const MAX_PLAYERS = 8, VERSION = 6, ME = '@me';
   const BOT_NAMES = ['Robo', 'Blitz', 'Pixel', 'Zack', 'Krümel', 'Turbo', 'Schraube'];
+  const LOOSE = 14; // so viele Spielstände dürfen unbestätigt unterwegs sein, danach fallen neue aus (nur Internet)
   const cleanName = n => String(n == null ? '' : n).replace(/[\u0000-\u001f|]/g, '').trim().slice(0, 12) || 'Spieler';
 
   /* Stick eines Mitspielers: nur die neueste Richtung zählt. Höchstens zwei Meldungen sind unterwegs, bis der Gastgeber sie
@@ -35,9 +36,9 @@
       this.addPlayer(ME, o.name, null);
     }
 
-    addPlayer(ep, name, token, bot) {
+    addPlayer(ep, name, token, bot, flow) {
       let color = 0; while (this.players.some(p => p.color === color)) color++;
-      const p = { id: this.nextId++, name: cleanName(name), token, ep, online: true, since: this.now(), score: 0, color, bot: !!bot };
+      const p = { id: this.nextId++, name: cleanName(name), token, ep, online: true, since: this.now(), score: 0, color, bot: !!bot, flow: !!flow, sent: 0, ack: 0, net: null };
       this.players.push(p);
       this.sync(p);
     }
@@ -53,11 +54,15 @@
       return true;
     }
     byEp(ep) { return this.players.find(p => p.ep === ep); }
-    send(p, msg, skippable) { if (p.online && !p.bot) this.sendRaw(p.ep, msg, !!skippable); }
+    send(p, msg, skippable) {
+      if (!p.online || p.bot) return;
+      if (msg.t === 's' && p.flow) { if (skippable && p.sent - p.ack >= LOOSE) return; p.sent++; }
+      this.sendRaw(p.ep, msg, !!skippable);
+    }
     all(msg, skippable) { this.players.forEach(p => this.send(p, msg, skippable)); }
 
     broadcastRoom() {
-      const players = this.players.map(q => ({ id: q.id, name: q.name, online: q.online, score: q.score, color: q.color, host: q.ep === ME, bot: !!q.bot }));
+      const players = this.players.map(q => ({ id: q.id, name: q.name, online: q.online, score: q.score, color: q.color, host: q.ep === ME, bot: !!q.bot, net: q.online ? q.net : null }));
       this.players.forEach(p => this.send(p, { t: 'room', you: p.id, game: this.gameId, no: this.gameNo, players }));
     }
     /* Spielstand aus Sicht von p: Karten und Schiffe der anderen bleiben geheim. */
@@ -73,9 +78,12 @@
     receive(ep, msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.t === 'hello') return this.hello(ep, msg);
+      if (msg.t === 'ping') return this.sendRaw(ep, { t: 'pong', n: msg.n }, false);
       const p = this.byEp(ep);
       if (!p) return;
       if (msg.t === 'bye') return this.remove(p);
+      if (msg.t === 'sk' && Number.isInteger(msg.n)) { p.ack = Math.min(p.sent, Math.max(p.ack, msg.n)); return; }
+      if (msg.t === 'netz' && [0, 1, 2].includes(msg.level)) { p.net = { level: msg.level, ms: Math.min(9999, Math.round(+msg.ms) || 0) }; return this.broadcastRoom(); }
       if (msg.t === 'act' && Number.isInteger(msg.q)) this.sendRaw(ep, { t: 'ok', q: msg.q }, false);
       if (msg.t === 'act' && this.game && msg.no === this.gameNo && msg.a && typeof msg.a === 'object') this.game.input(p.id, msg.a);
     }
@@ -86,12 +94,12 @@
       const known = token && this.players.find(p => p.token === token);
       if (known) {
         if (known.online && known.ep !== ep) this.drop(known.ep);
-        Object.assign(known, { ep, online: true, since: this.now(), left: false });
+        Object.assign(known, { ep, online: true, since: this.now(), left: false, flow: !!msg.flow, sent: 0, ack: 0, net: null });
         return this.sync(known);
       }
       if (this.full() && !this.players.some(p => p.bot)) return this.refuse(ep, 'Der Raum ist voll.');
       this.requests = this.requests.filter(r => r.ep !== ep && r.token !== token);
-      this.requests.push({ ep, name: cleanName(msg.name), token });
+      this.requests.push({ ep, name: cleanName(msg.name), token, flow: !!msg.flow });
       this.sendRaw(ep, { t: 'wait' }, false);
       this.onRequests(this.requests);
     }
@@ -103,7 +111,7 @@
       this.requests = this.requests.filter(q => q !== r);
       if (!yes) this.refuse(ep, 'Der Gastgeber hat abgelehnt.');
       else if (this.full() && !this.removeBot()) this.refuse(ep, 'Der Raum ist voll.');
-      else this.addPlayer(r.ep, r.name, r.token);
+      else this.addPlayer(r.ep, r.name, r.token, false, r.flow);
       this.onRequests(this.requests);
     }
 

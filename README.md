@@ -61,3 +61,7 @@ Ein neues Spiel ist eine neue Datei in `games/`, eingetragen in `index.html`.
 ## Neue Version veröffentlichen
 
 Version in `app/build.gradle` und hier erhöhen, bauen, `Handy-Party.apk` committen, dann `node dev/version.js "Was ist neu"` ausführen, `version.json` committen und beides hochladen. Erst `version.json` macht das Update auf den Handys sichtbar.
+
+## Spielen über das Internet
+
+Der Ordner `server/` enthält die Vermittlung für Internet-Räume (Cloudflare Worker, `npx wrangler deploy` in `server/`). Sie reicht nur Nachrichten weiter und speichert nichts. Ihre Adresse (`wss://…`) gehört in `SERVER` in `ui.js`; ohne Adresse bleibt der Knopf „Über Internet spielen“ aus. Am PC läuft dieselbe Vermittlung im Testserver mit, `?netz=200` simuliert langsames Internet.

@@ -16,7 +16,12 @@
     if (m.k === 'msg' && peers.has(m.from)) emit({ type: 'message', id: m.from, data: m.d });
   };
   const cut = id => { peers.delete(id); post(id, 'cut'); };
+  window.NETZ_SERVER = 'ws://' + location.host;
+  /* ?netz=200 verzögert die Internetverbindung dieses Handys um 200 ms je Richtung. */
+  const far = new URLSearchParams(location.search).get('netz');
+  if (far) window.WebSocket = class extends WebSocket { constructor(u) { super(u + '&lag=' + far); } };
   window.Native = {
+    share(t) { window.shared = t; },
     host(n) { hosting = n; post(null, 'here', n); emit({ type: 'hosting' }); },
     discover() { looking = true; post(null, 'who'); },
     connect(id) { looking = false; post(id, 'join'); },

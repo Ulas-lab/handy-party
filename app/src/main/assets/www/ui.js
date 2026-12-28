@@ -25,7 +25,7 @@
 
   // ---------- Musik und Stimme ----------
   /* Nur ein Handy soll Musik machen, sonst klingt es durcheinander: Vorgabe ist an beim Gastgeber, aus bei den anderen. */
-  const klangKey = k => k + (host ? '-gastgeber' : '-gast'), klangOn = k => (store.get(klangKey(k)) || (host ? '1' : '0')) === '1';
+  const klangKey = k => k + (host ? '-gastgeber' : online ? '-internet' : '-gast'), klangOn = k => (store.get(klangKey(k)) || (host || online ? '1' : '0')) === '1';
   const klang = () => ['musik', 'stimme'].forEach(k => { if (Klang.on[k] !== klangOn(k)) Klang.set(k, klangOn(k)); });
   function klangRow() {
     const b = (k, text, ico) => { const e = btn('', () => { store.set(klangKey(k), klangOn(k) ? '0' : '1'); klang(); show(); if (k === 'stimme' && klangOn(k)) Klang.say('Hello ' + myName() + '!', true); }, 'small'), show = () => { e.className = 'small' + (klangOn(k) ? '' : ' plain'); e.replaceChildren(Looks.svg(ico), text + (klangOn(k) ? ' an' : ' aus')); }; show(); return e; };
@@ -33,8 +33,11 @@
   }
 
   // ---------- Verbindung ----------
+  /* Adresse des Vermittlungsservers für Internet-Räume (server/). Leer = Knopf bleibt aus. */
+  const SERVER = window.NETZ_SERVER || '';
+  let net = Native, online = false, code = '', messer = null, pinger = null, seen = 0;
   let steer = null, hostName = '', quiet = false;
-  const toHost = m => host ? host.receive(Room.ME, m) : hostEp && Native.send(hostEp, JSON.stringify(m), false);
+  const toHost = m => host ? host.receive(Room.ME, m) : hostEp && net.send(hostEp, JSON.stringify(m), false);
   /* Stickrichtungen (latest) gehen über den Stauschutz, alles andere wird sicher und in Reihenfolge verschickt. */
   function act(a, latest) {
     if (host) return toHost({ t: 'act', no: arenaNo, a });
@@ -44,37 +47,45 @@
   const newSteer = () => { steer = new Room.Steer((a, q) => toHost({ t: 'act', no: arenaNo, a, q })); };
   /* Im Actionspiel nicht nebenher nach neuen Handys funken, das bremst. Fehlt jemand, ist der Raum sofort wieder zu finden. */
   function radio() {
-    if (!host || host.solo || !room) return;
+    if (!host || host.solo || online || !room) return;
     const want = !!(room.game && !Games[room.game].client.tisch && room.players.every(p => p.online));
     if (want !== quiet) { quiet = want; if (quiet) Native.quiet(); else Native.reopen(hostName); }
   }
   function reset(msg) {
-    clearTimeout(retry); clearInterval(tickTimer);
-    Native.stop();
+    clearTimeout(retry); clearInterval(tickTimer); clearInterval(pinger);
+    net.stop(); net = Native; online = false; code = ''; messer = null;
     if (arena) arena.destroy();
     host = room = arena = result = hostEp = target = null; arenaNo = -1; requests = []; found.clear(); lost = false; tries = 0;
     mode = 'home'; error = msg || ''; Klang.music(null); render();
   }
-  function openRoom(solo) {
+  function openRoom(solo, internet) {
     error = '';
+    if (internet) { online = true; net = new Netz(SERVER, onEvent); }
     host = new Room.Host({
       name: myName(), games: Games,
-      send: (ep, m, skip) => ep === Room.ME ? setTimeout(() => host && receive(m), 0) : Native.send(ep, JSON.stringify(m), skip),
+      send: (ep, m, skip) => ep === Room.ME ? setTimeout(() => host && receive(m), 0) : net.send(ep, JSON.stringify(m), skip),
       onRequests: r => { if (r.length > requests.length) playSound('pick'); requests = r; if (!arena) render(); else ask(); },
-      drop: ep => Native.disconnect(ep)
+      drop: ep => net.disconnect(ep)
     });
     mode = 'room';
     host.level = +(store.get('level') || 1); host.think = +(store.get('think') || 0);
     // Allein braucht es weder Funk noch Berechtigungen.
-    if (solo) { host.addBot(); host.addBot(); } else Native.host(hostName = myName() + '|' + rnd().slice(0, 8));
+    if (solo) { host.addBot(); host.addBot(); } else if (internet) net.host(c => { code = c; render(); }); else Native.host(hostName = myName() + '|' + rnd().slice(0, 8));
     quiet = false;
     host.solo = solo;
     tickTimer = setInterval(() => host.tick(), 12);
   }
   function search() { error = ''; found.clear(); mode = 'search'; render(); Native.discover(); }
   function join(id) { target = found.get(id); tries = 0; mode = 'join'; render(); dial(id); }
-  function dial(id) { hostEp = id; Native.connect(id, myName()); }
-  function redial() { hostEp = null; clearTimeout(retry); retry = setTimeout(() => { found.clear(); Native.discover(); }, 1200); }
+  function dial(id) { hostEp = id; if (online) net.connect(code); else Native.connect(id, myName()); }
+  function joinOnline(c) { error = ''; online = true; net = new Netz(SERVER, onEvent); code = c; target = { name: 'Raum ' + c, key: c }; tries = 0; mode = 'join'; render(); dial('netz'); }
+  /* Mitspieler im Internet: Laufzeit messen und dem Gastgeber melden, wenn sich die Güte ändert. */
+  function measure() {
+    clearInterval(pinger); messer = new Messer(); seen = 0;
+    const go = () => { toHost({ t: 'ping', n: messer.ping() }); if (messer.change() >= 0) toHost({ t: 'netz', level: messer.level, ms: messer.ms }); if (arena && arena.funk && messer.ms) arena.funk(messer.ms, true); };
+    go(); pinger = setInterval(go, 1000);
+  }
+  function redial() { hostEp = null; clearTimeout(retry); clearInterval(pinger); if (online) { retry = setTimeout(() => dial('netz'), 1200); return; } retry = setTimeout(() => { found.clear(); Native.discover(); }, 1200); }
   function leave() { if (host) host.close(); else toHost({ t: 'bye' }); setTimeout(() => reset(), 150); }
   function askLeave() {
     if (document.querySelector('.over.quit')) return;
@@ -84,11 +95,12 @@
     o.classList.add('quit');
   }
 
-  window.onNative = json => {
-    const e = JSON.parse(json);
+  window.onNative = json => onEvent(JSON.parse(json));
+  function onEvent(e) {
     if (e.type === 'update') return onUpdate(e.id, e.info);
     if (e.type === 'voice') return Klang.heard(e.id, e.data);
     if (e.type === 'reopenFailed') { setTimeout(() => host && !quiet && !host.solo && Native.reopen(hostName), 2500); return; }
+    if (e.type === 'netzFehler') return reset(e.text);
     if (e.type === 'back') { if (mode === 'home') Native.exit(); else if (mode === 'room') askLeave(); else reset(); }
     else if (e.type === 'denied') reset('Ohne die Berechtigung „Geräte in der Nähe“ (auf älteren Handys „Standort“) finden sich die Handys nicht. Tippe noch einmal oder erlaube sie in den Android-Einstellungen der App.');
     else if (e.type === 'error') { if (lost) redial(); else reset(e.text.startsWith('Kein Browser') ? e.text + '.' : e.text + '. Sind Bluetooth und WLAN an? Auf älteren Handys muss auch der Standort an sein.'); }
@@ -102,17 +114,20 @@
       else if (target && !hostEp && found.get(e.id).key === target.key) dial(e.id);
     } else if (e.type === 'lost') { found.delete(e.id); if (mode === 'search') render(); }
     else if (e.id !== hostEp) return;
-    else if (e.type === 'connected') toHost({ t: 'hello', v: Room.VERSION, name: myName(), token: store.get('token') });
+    else if (e.type === 'connected') { toHost({ t: 'hello', v: Room.VERSION, name: myName(), token: store.get('token'), flow: online }); if (online) measure(); }
+    else if (e.type === 'connectFailed' && online) { if (lost || !e.final && ++tries < 3) redial(); else reset(e.text); }
     else if (e.type === 'connectFailed') { if (lost || ++tries < 4) redial(); else reset('Verbindung hat nicht geklappt. Versuch es noch einmal.'); }
     else if (e.type === 'disconnected') { lost = true; redial(); showLost(); }
     else if (e.type === 'message') { const m = parse(e.data); if (m) receive(m); }
-  };
+  }
   const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
   function showLost() { if (!document.querySelector('.over.lost')) over(el('div', { className: 'spin' }), el('h2', null, 'Verbindung weg, ich suche den Gastgeber …'), btn('Abbrechen', () => reset(), 'plain')).classList.add('lost'); }
 
   // ---------- Nachrichten vom Gastgeber (auch vom eigenen Handy) ----------
   function receive(m) {
-    if (m.t === 'ok') { if (steer) { steer.ack(m.q); if (arena && arena.funk) arena.funk(steer.ms); } }
+    if (online && !host && m.t === 's' && ++seen % 5 === 0) toHost({ t: 'sk', n: seen });
+    if (m.t === 'ok') { if (steer) { steer.ack(m.q); if (!online && arena && arena.funk) arena.funk(steer.ms); } }
+    else if (m.t === 'pong') { if (messer) messer.pong(m.n); }
     else if (m.t === 'wait') { mode = 'wait'; lost = false; render(); }
     else if (m.t === 'no') reset(m.why);
     else if (m.t === 'closed') reset('Der Gastgeber hat den Raum geschlossen.');
@@ -186,7 +201,15 @@
     ['karten', 'Karten', 'karten', 'Karten, Würfel und Raten', ['karten', 'wuerfel', 'rauswurf', 'galgen']]
   ];
   const recent = () => (store.get('zuletzt') || '').split(',').filter(id => Games[id]);
-  function play(id) { if (host.start(id)) store.set('zuletzt', [id, ...recent().filter(q => q !== id)].slice(0, 5).join(',')); }
+  /* Vor einem Actionspiel warnen, wenn das Internet eines Mitspielers zu langsam ist; Brettspiele gehen immer. */
+  function play(id) {
+    const slow = online && !Games[id].client.tisch ? room.players.filter(p => p.online && p.net && p.net.level === 2) : [];
+    if (!slow.length) return begin(id);
+    const o = over(el('h2', null, 'Internet zu langsam für ' + Games[id].name), el('div', { className: 'card' }, slow.map(p => el('div', { className: 'row' }, dot(p.color), el('b', null, p.name), el('span', { className: 'netz n2' }, p.net.ms + ' ms')))),
+      el('div', { className: 'note' }, 'Actionspiele brauchen höchstens etwa 300 ms, sonst ruckelt es und die Steuerung hängt nach. Brett- und Kartenspiele gehen trotzdem gut.'),
+      btn('Anderes Spiel', () => o.remove()), btn('Trotzdem starten', () => { o.remove(); begin(id); }, 'plain'));
+  }
+  function begin(id) { if (host.start(id)) store.set('zuletzt', [id, ...recent().filter(q => q !== id)].slice(0, 5).join(',')); }
   const gameCard = id => { const g = Games[id]; return el('button', { className: 'game', disabled: !host.fits(g), onclick: () => play(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler, Handy ' + (g.client.quer ? 'quer' : 'hoch')))); };
   const thinkRow = () => el('div', { className: 'row zeit' }, el('span', { className: 'note' }, 'Bedenkzeit'), [[0, 'Ohne Limit'], [60, '60 Sek.']].map(([sec, t]) => el('button', { className: 'small' + (host.think === sec ? '' : ' plain'), onclick: e => { host.think = sec; store.set('think', sec); e.target.closest('.zeit').replaceWith(thinkRow()); } }, t)));
   function gameList() {
@@ -202,12 +225,17 @@
   function render() {
     if (arena) return;
     if (mode === 'home') {
-      const name = el('input', { value: store.get('name') || '', placeholder: 'Dein Name', maxLength: 12, oninput: () => { store.set('name', name.value); a.disabled = b.disabled = s.disabled = !name.value.trim(); } });
+      const name = el('input', { value: store.get('name') || '', placeholder: 'Dein Name', maxLength: 12, oninput: () => { store.set('name', name.value); a.disabled = b.disabled = s.disabled = w.disabled = !name.value.trim(); } });
       const none = !(store.get('name') || '').trim();
-      const a = btn('Raum öffnen', () => openRoom(false), '', none), b = btn('Mitspielen', search, 'blue', none), s = btn('Alleine gegen Computer', () => openRoom(true), 'plain', none);
-      page(el('div', { className: 'grow' }), logo(), el('div', { className: 'sub' }, 'Zusammen zocken, auch ohne Internet'), warn(), updBox, name, a, b, s,
+      const a = btn('Raum öffnen', () => openRoom(false), '', none), b = btn('Mitspielen', search, 'blue', none), w = btn('Über Internet spielen', () => { error = ''; mode = 'online'; render(); }, 'pink', none), s = btn('Alleine gegen Computer', () => openRoom(true), 'plain', none);
+      page(el('div', { className: 'grow' }), logo(), el('div', { className: 'sub' }, 'Zusammen zocken, auch ohne Internet'), warn(), updBox, name, a, b, SERVER && w, s,
         el('div', { className: 'note' }, 'Einer öffnet den Raum, die anderen tippen auf „Mitspielen“. Bluetooth und WLAN müssen an sein, eine WLAN-Verbindung braucht ihr nicht.'), el('div', { className: 'grow' }),
         updRow);
+    } else if (mode === 'online') {
+      const inp = el('input', { className: 'code', placeholder: 'Code', maxLength: 7, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, oninput: () => { inp.value = NetzCode.cleanCode(inp.value); go.disabled = inp.value.length < 5; }, onkeydown: e => { if (e.key === 'Enter' && !go.disabled) go.click(); } }), go = btn('Mitspielen', () => joinOnline(inp.value), 'blue', true);
+      page(el('h1', null, 'Über Internet spielen'), el('div', { className: 'sub' }, 'Egal wie weit ihr auseinander seid'), warn(),
+        el('div', { className: 'card' }, el('h2', null, 'Freunde einladen'), el('div', { className: 'note' }, 'Du bekommst einen Code und schickst ihn deinen Freunden.'), btn('Raum öffnen', () => { mode = 'room'; openRoom(false, true); render(); })),
+        el('div', { className: 'card' }, el('h2', null, 'Code bekommen?'), inp, go), el('div', { className: 'grow' }), btn('Zurück', () => reset(), 'plain'));
     } else if (mode === 'search') {
       page(el('h1', null, 'Räume in der Nähe'), el('div', { className: 'spin' }), [...found].map(([id, f]) => btn('Bei ' + f.name + ' mitspielen', () => join(id))),
         !found.size && el('div', { className: 'sub' }, 'Suche läuft. Das kann einige Sekunden dauern.'), el('div', { className: 'grow' }), btn('Zurück', () => reset(), 'plain'));
@@ -216,8 +244,8 @@
         el('div', { className: 'grow' }), btn('Abbrechen', () => reset(), 'plain'));
     } else if (room) {
       const on = room.players.filter(p => p.online).length;
-      page(el('h1', null, host && host.solo ? 'Alleine zocken' : 'Die Runde'), host && reqCards(),
-        el('div', { className: 'card' }, [...room.players].sort((a, b) => b.score - a.score).map(p => el('div', { className: 'row' + (p.online ? '' : ' off') }, dot(p.color), el('b', null, p.name + (p.id === room.you ? ' (du)' : '')), p.host && !(host && host.solo) && el('span', { className: 'note' }, 'Gastgeber'), p.bot && el('span', { className: 'note' }, 'Computer'), !p.online && el('span', { className: 'note' }, 'weg'), el('span', { className: 'pts' }, p.score)))),
+      page(el('h1', null, host && host.solo ? 'Alleine zocken' : 'Die Runde'), online && host && el('div', { className: 'card einladung' }, code ? [el('div', { className: 'note' }, 'Raumcode'), el('b', { className: 'code' }, code), btn('Einladung schicken', () => Native.share('Spiel mit mir Handy-Party! Tippe in der App auf „Über Internet spielen“ und gib den Code ' + code + ' ein. App: https://github.com/Ulas-lab/handy-party'), 'small')] : [el('div', { className: 'spin' }), el('div', { className: 'note' }, 'Raum wird im Internet geöffnet …')]), host && reqCards(),
+        el('div', { className: 'card' }, [...room.players].sort((a, b) => b.score - a.score).map(p => el('div', { className: 'row' + (p.online ? '' : ' off') }, dot(p.color), el('b', null, p.name + (p.id === room.you ? ' (du)' : '')), p.host && !(host && host.solo) && el('span', { className: 'note' }, 'Gastgeber'), p.bot && el('span', { className: 'note' }, 'Computer'), !p.online && el('span', { className: 'note' }, 'weg'), p.net && el('span', { className: 'netz n' + p.net.level }, ['Internet gut', 'Internet mittel', 'Internet langsam'][p.net.level] + ' · ' + p.net.ms + ' ms'), el('span', { className: 'pts' }, p.score)))),
         host && botCard(),
         host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'), gameList())
           : el('div', { className: 'sub' }, 'Der Gastgeber sucht das nächste Spiel aus.'),

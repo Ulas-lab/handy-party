@@ -454,6 +454,13 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Raumcode ueber WhatsApp, SMS usw. verschicken; der Nutzer waehlt selbst, an wen. */
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                    .setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)));
+        }
+
         @JavascriptInterface
         public void vibrate(int ms) {
             Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);

@@ -190,6 +190,8 @@
         if (mine) {
           this.fire.firstChild.style.height = this.cl.energy ? (1 - this.cl.energy(S, mine)) * 100 + '%' : '0';
           this.setIcon((this.cl.label && this.cl.label(S, mine)) || this.cl.button);
+          // Zusatzknöpfe können je nach Rolle ein anderes Symbol zeigen und verbraucht sein: {Taste: [Symbol, verbraucht]}
+          const more = this.cl.more && this.cl.more(S, mine); if (more) for (const k of this.more) { const [name, used] = more[k.key]; if (k.name !== name) { k.name = name; k.el.replaceChildren(Looks.svg(name)); } k.el.classList.toggle('leer', used); }
         }
       }
       // Druckwellen; S.view = Kamera des Spiels, falls es eine hat
@@ -209,11 +211,12 @@
       if (m.phase === 'count') {
         const n = Math.max(1, Math.ceil(m.clock - (now - this.mapAt) / 1000));
         if (n !== this.lastBeep) { this.lastBeep = n; sound('beep'); }
-        mid(String(n), this.cl.quer && m.round === 1 && ch > cw ? 'Dreh dein Handy quer!' : m.round === 1 && this.cl.hint ? this.cl.hint : `Runde ${m.round} von ${m.rounds}`);
+        mid(String(n), this.cl.quer && m.round === 1 && ch > cw ? 'Dreh dein Handy quer!' : typeof this.cl.hint === 'function' ? this.cl.hint(S) : m.round === 1 && this.cl.hint ? this.cl.hint : `Runde ${m.round} von ${m.rounds}`);
       } else if (m.phase === 'play') {
         if (this.lastBeep !== 0) { this.lastBeep = 0; sound('go'); }
         if (!m.alive.includes(this.room.you)) S.text(m.ids.includes(this.room.you) ? 'Du bist raus, gleich geht’s weiter' : 'Du bist beim nächsten Spiel dabei', W / 2, 16 / u, 14 / u);
       } else {
+        const o = this.cl.outcome && this.cl.outcome(S); if (o) return mid(o[0], `Runde ${m.round} von ${m.rounds}`, o[1]);
         const w = m.winner && this.player(m.winner);
         mid(!w ? 'Unentschieden!' : w.id === this.room.you ? 'Gewonnen!' : w.name + ' gewinnt', `Runde ${m.round} von ${m.rounds}`, w ? this.color(w.id) : '#fff');
       }

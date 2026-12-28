@@ -15,7 +15,7 @@
   }
 
   // ---------- Geräusche ----------
-  const SOUNDS = { boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16] };
+  const SOUNDS = { boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
   function sound(name) {
     try {
       const [f, to, len, type, vol] = SOUNDS[name], a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
@@ -39,6 +39,7 @@
     jagd: { bpm: 124, key: 54, scale: LYD, prog: '0101', a: '9.......7...4...', b: '4..7..9..b..9.7.', bass: '0..0..0.0..0..7.', k: 'x..x..x...x.....', s: '....x.......x...', h: 'x..x..x.x..x..x.' },
     lava: { bpm: 170, key: 53, scale: PHR, prog: '0010', a: '0.1.2.4.7.4.2.1.', b: '7.8.7.4.7.8.7.4.', bass: '0.7.0.7.0.7.0.7.', k: 'x...x...x...x.x.', s: '....x.......x..x', h: '..x...x...x...x.' },
     rumble: { bpm: 156, key: 52, scale: MOLL, prog: '0053', a: '7.4.7-9.7.4.2-4.', b: 'b.9.7.4.7-7-9...', bass: '0-0-0.7-0-0-4.2.', k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    diebe: { bpm: 100, key: 50, scale: MOLL, prog: '0050', a: '0..2..4-..4..2-.', b: '7-..6-..4-2-0...', bass: '0.-.2.-.4.-.5.4.', k: 'x.........x.....', s: '....x.......x...', h: 'x...x...x...x.x.' },
     karten: { bpm: 112, key: 53, scale: DOR, prog: '0303', a: '4-.2-.0-..2.4-..', b: '7..4-.7.8-7-4...', bass: '0..0-.7-..0.4-6-', k: 'x..x....x.x.....', s: '....x.......x..x', h: 'x.xxx.xxx.xxx.xx' },
     schiffe: { bpm: 96, key: 50, scale: MOLL, prog: '0304', a: '0...2.4...4.2...', b: '7...6.4...2.4...', bass: '0.....0.4.....4.', k: 'x.......x.....x.', s: '............x...', h: 'x.....x.....x...' },
     dame: { bpm: 88, key: 57, scale: DUR, prog: '0534', a: '4.....2...0.....', b: '7...6...4...2...', bass: '0.......4.......', k: 'x.........x.....', s: '....x.......x...', h: '..x...x...x...x.' },
@@ -150,6 +151,7 @@
       if (!old || old.phase !== m.phase || old.round !== m.round) {
         if (m.phase === 'count') say(m.rounds > 1 && m.round === m.rounds ? 'Final round!' : 'Round ' + m.round, true);
         if (m.phase === 'play' && old) say('Go!', true);
+        if (m.phase === 'end' && m.shout) return say(m.shout, true);
         if (m.phase === 'end') { const w = m.won || (m.winner ? [m.winner] : []); say(!w.length ? 'Draw!' : w.length > 1 ? w.map(name).join(' and ') + ' win!' : name(w[0]) + ' wins!', true); return; }
       }
       if (old && old.round === m.round && m.phase === 'play') for (const id of old.alive) if (!m.alive.includes(id)) say(name(id) + ' is out!');

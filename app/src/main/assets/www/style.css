@@ -244,3 +244,4 @@ button.pink{background:var(--pink);color:#fff}
 .code{font-size:28px;font-weight:900;letter-spacing:.12em;text-align:center;text-transform:uppercase}b.code{display:block;color:var(--lime);font-size:38px;line-height:1.2;user-select:text;-webkit-user-select:text}
 .einladung{display:grid;gap:8px;justify-items:center}.einladung button{width:100%}
 .netz{font-size:13px;font-weight:700;white-space:nowrap;color:var(--lime)}.netz.n1{color:#ffb01f}.netz.n2{color:#ff6b9d}
+.extra.leer{opacity:.25!important}

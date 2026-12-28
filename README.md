@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.10**
+Aktuelle Version: **0.11**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -27,6 +27,7 @@ Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Neon-Hockey** (2–4): Schütz dein Tor
 - **Sumo-Kugeln** (2–4): Rempel alle von der Plattform
 - **Robo-Rumble** (2–4): Je mehr Prozent, desto weiter fliegst du. Hau die anderen aus der Arena!
+- **Diebe im Museum** (2–4): Einer ist Wächter mit Taschenlampe, die anderen klauen im Dunkeln
 - **Lava-Flucht** (2–4): Spring nach oben, bevor die Lava kommt
 
 ### Karten, Brett und Würfel

@@ -201,10 +201,12 @@
     },
     draw(g, S) {
       const s = S.snap, t = S.t / 1000, W = client.W, room = W / Math.max(8, W - 7); // room: links und rechts liegen Stick und Knöpfe über dem Bild
-      // Kamera: alle Kämpfer im Bild, nah heran, wenn sie beieinander sind.
+      // Kamera: möglichst alle im Bild und nah heran, aber die eigene Figur bleibt immer im mittleren Bereich.
       const xs = s.p.map(p => clamp(p[1], -2, 34)), ys = s.p.map(p => clamp(p[2], 0, 16)), any = xs.length > 0;
       const x0 = any ? Math.min(...xs) : 8, x1 = any ? Math.max(...xs) : 24, y0 = any ? Math.min(...ys) - 3.2 : 4, y1 = any ? Math.max(...ys) + 2.6 : 14;
-      const w = clamp(Math.max((x1 - x0 + 4.5) * room, (y1 - y0) * W / H), W * 0.75, W * 1.7), cx = (x0 + x1) / 2, cy = Math.min((y0 + y1) / 2, 16.5 - w * H / W / 2 + 1.5);
+      const w = clamp(Math.max((x1 - x0 + 4.5) * room, (y1 - y0) * W / H), W * 0.75, W * 1.45), mine = s.p.find(p => p[0] === S.you), h = w * H / W;
+      let cx = (x0 + x1) / 2, cy = Math.min((y0 + y1) / 2, 18 - h / 2);
+      if (mine) { const mx = clamp(mine[1], -2, 34), my = clamp(mine[2] - 0.8, -3, 16); cx = clamp(cx, mx - w * 0.2, mx + w * 0.2); cy = clamp(cy, my - h * 0.14, my + h * 0.13); }
       const V = S.cam = S.cam || { x: 16, y: 9, w: 32 }, dt = Math.min(0.1, (S.t - (V.t || S.t)) / 1000), e = 1 - Math.exp(-dt * 3.2); V.t = S.t; V.x += (cx - V.x) * e; V.y += (cy - V.y) * e; V.w += (w - V.w) * (w > V.w ? 1 - Math.exp(-dt * 6) : e);
       const k = W / V.w; S.view = { k, x: W / 2 - V.x * k, y: H / 2 - V.y * k }; const X = x => S.view.x + x * k, Y = y => S.view.y + y * k;
       Looks.still(g, 'rumble', W, H, q => {
@@ -232,7 +234,9 @@
       g.restore();
       for (const p of s.p) {
         const x = X(p[1]), y = Y(p[2] - 2), cxx = clamp(x, 0.7, W - 0.7), cyy = clamp(y, 0.6, H - 2.2);
-        if (Math.abs(x - cxx) > 0.5 || y < -0.8 || y > H - 1.4) { g.fillStyle = S.color(p[0]); g.beginPath(); g.arc(cxx, cyy, 0.42, 0, 7); g.fill(); S.text('!', cxx, cyy, 0.6, '#07060f'); } else S.tag(p[0], cxx, cyy);
+        if (Math.abs(x - cxx) > 0.5 || y < -1.6 || y > H - 1.4) { // außerhalb des Bildes: Pfeil in seine Richtung, frei von Stick und Knöpfen
+          const ax = clamp(x, 4.6, W - 7.2), ay = clamp(Y(p[2] - 0.8), 0.7, H - 2.4), a = Math.atan2(Y(p[2] - 0.8) - ay, x - ax); Looks.halo(g, ax, ay, 1, S.color(p[0]), 0.7); g.save(); g.translate(ax, ay); g.rotate(a); g.fillStyle = S.color(p[0]); g.beginPath(); g.moveTo(0.65, 0); g.lineTo(-0.35, -0.5); g.lineTo(-0.1, 0); g.lineTo(-0.35, 0.5); g.fill(); g.restore();
+        } else S.tag(p[0], cxx, cyy);
       }
       S.pops = (S.pops || []).filter(q => S.t - q.at < 700); for (const q of S.pops) { const a = (S.t - q.at) / 700; g.globalAlpha = 1 - a * a; S.text(q.w, X(q.x), Y(q.y) - a, 0.75 + 0.5 * Math.min(1, a * 6), '#fff'); g.globalAlpha = 1; }
       if (s.r && S.map.phase === 'play' && S.map.alive.includes(S.you)) S.text('Meteoritenregen!', W / 2, 0.5, 0.55, Math.floor(t * 2) % 2 ? '#ffb01f' : '#fff');

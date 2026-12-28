@@ -1,8 +1,8 @@
 {
-  "code": 7,
-  "name": "0.7",
-  "notes": "Updates kommen jetzt direkt in die App",
-  "size": 2571858,
-  "sha256": "d4615ee98a1e71c0b15b293f8ccfdba64c5e79a637b625c9a504676461714e85",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/a5679a1ffdf0e894e2f5b80f954e8f70af9ec74f/Handy-Party.apk"
+  "code": 8,
+  "name": "0.7.1",
+  "notes": "Probe: Wenn du das hier einbaust, klappen die Updates",
+  "size": 2571862,
+  "sha256": "67c17093ec638439b52ad3dd30f3da28fa4f1ce38c7eaf06c33bbe2dd7dc84ba",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/d9cb7362da632143d1e183d3e3c806ca460c7405/Handy-Party.apk"
 }

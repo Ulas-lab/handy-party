@@ -9,7 +9,7 @@
       this.cl = def.client; this.o = o; this.room = o.room;
       this.snaps = []; this.sparks = []; this.rings = []; this.shake = 0; this.S = null; this.lastBeep = null;
       el.innerHTML = '<div id="play"><div id="bar"><div class="chips"></div><button class="plain" aria-label="Beenden"></button></div><div id="stage"><canvas></canvas></div><div id="pads"><div id="fire"><u></u><span></span></div></div></div>';
-      this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); Native.landscape(!!this.cl.quer); Native.action(true);
+      this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); this.el.classList.toggle('voll', !!this.cl.full); Native.landscape(!!this.cl.quer); Native.action(true);
       this.canvas = el.querySelector('canvas'); this.g = this.canvas.getContext('2d');
       this.chips = el.querySelector('.chips'); this.fire = el.querySelector('#fire');
       this.setIcon(this.cl.button);
@@ -19,6 +19,8 @@
       const pads = el.querySelector('#pads');
       if (this.cl.control === 'seiten') { const l = this.fire.cloneNode(true); l.className = 'left'; l.lastChild.replaceChildren(Looks.svg('links')); pads.prepend(l); this.left = l; }
       else pads.insertAdjacentHTML('afterbegin', this.cl.control === 'swipe' ? '<div id="swipe">' + (this.cl.quer ? 'Wische auf dieser Hälfte zum Lenken' : 'Wische irgendwo in die Richtung, in die du fahren willst') + '</div>' : '<div id="stick"><i></i></div>');
+      // Weitere Knöpfe neben dem großen: [Taste, Symbol]
+      this.more = (this.cl.extra || []).map(([key, icon]) => { const b = document.createElement('div'); b.className = 'extra ' + key; b.append(Looks.svg(icon)); pads.append(b); return { key, el: b }; });
       this.knob = el.querySelector('#stick i');
       this.controls(pads);
       const frame = () => { if (this.dead) return; this.raf = requestAnimationFrame(frame); this.draw(); };
@@ -84,6 +86,8 @@
         const wait = 40 - (performance.now() - sentAt);
         if (wait <= 0 || d < 0 || was < 0) go(); else timer = setTimeout(go, wait);
       };
+      const keys = [{ key: 'b', el: this.fire }, ...this.more], held = new Map(); // Finger -> Knopf, falls es mehrere gibt
+      const press = (k, on) => { k.el.classList.toggle('on', on); this.o.act({ [k.key]: on ? 1 : 0 }); };
       const setFire = on => { this.fire.classList.toggle('on', on); this.o.act({ b: on ? 1 : 0 }); };
       // Knapp an der Diagonale bleibt die bisherige Achse, sonst flattert die Richtung.
       const four = (x, y) => Math.abs(x) * (lastDir % 2 === 1 ? 1.25 : lastDir >= 0 ? 0.8 : 1) > Math.abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0);
@@ -107,7 +111,10 @@
         if (e.target.closest('button')) return;
         const p = pads.getBoundingClientRect(), f = this.fire.getBoundingClientRect();
         const quer = this.cl.quer, onFire = quer ? e.clientX > innerWidth / 2 : e.clientY > p.top && e.clientX > f.left - 25;
-        if (onFire && fireId === null) { fireId = e.pointerId; setFire(true); }
+        if (onFire && this.more.length) { // der nächstgelegene Knopf zählt, danebentippen ist erlaubt
+          const far = k => { const r = k.el.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) - r.width / 2; };
+          const k = keys.reduce((a, b) => far(b) < far(a) ? b : a); if (![...held.values()].includes(k)) { held.set(e.pointerId, k); press(k, true); }
+        } else if (onFire && fireId === null) { fireId = e.pointerId; setFire(true); }
         else if (!onFire && moveId === null && (kind === 'swipe' || quer || e.clientY > p.top - 30)) {
           moveId = e.pointerId;
           if (kind !== 'swipe') { const s = this.knob.parentNode.getBoundingClientRect(); hx = s.left + s.width / 2; hy = s.top + s.height / 2; }
@@ -117,6 +124,7 @@
       });
       el.addEventListener('pointermove', e => { if (e.pointerId === moveId) steer(e); });
       const up = e => {
+        if (held.has(e.pointerId)) { press(held.get(e.pointerId), false); held.delete(e.pointerId); }
         if (e.pointerId === fireId) { fireId = null; setFire(false); }
         if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = this.knob.parentNode.style.transform = ''; this.knob.parentNode.classList.remove('on'); send(-1); } }
       };
@@ -159,6 +167,7 @@
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const S = this.S, now = performance.now(), dt = Math.min(0.05, (now - (this.prev || now)) / 1000); this.prev = now;
       if (!S) return;
+      if (this.cl.full) this.cl.W = Math.max(14, (cw - 8) / (ch - 4) * this.cl.H); // Bild füllt den ganzen Schirm
       const { W, H } = this.cl, u = Math.min((cw - 8) / W, (ch - 4) / H), m = S.map;
       this.shake *= 0.86;
       const ox = (cw - W * u) / 2 + (Math.random() - 0.5) * this.shake, oy = (ch - H * u) / 2 + (Math.random() - 0.5) * this.shake;
@@ -183,13 +192,14 @@
           this.setIcon((this.cl.label && this.cl.label(S, mine)) || this.cl.button);
         }
       }
-      // Druckwellen
+      // Druckwellen; S.view = Kamera des Spiels, falls es eine hat
+      const V = S.view; g.save(); if (V) { g.translate(V.x, V.y); g.scale(V.k, V.k); }
       this.rings = this.rings.filter(r => (r.t += dt / 0.45) < 1);
       for (const r of this.rings) { g.globalAlpha = 1 - r.t; Looks.halo(g, r.x, r.y, r.r * (1.2 + r.t), r.col, 0.7 * (1 - r.t)); g.strokeStyle = '#fff'; g.lineWidth = r.r * 0.12 * (1 - r.t); g.beginPath(); g.arc(r.x, r.y, r.r * (0.3 + 1.5 * Math.sqrt(r.t)), 0, 7); g.stroke(); }
       g.globalAlpha = 1;
       this.sparks = this.sparks.filter(p => (p.t -= dt) > 0);
       for (const p of this.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = Math.min(1, p.t * 3); g.fillStyle = p.col; g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
-      g.globalAlpha = 1;
+      g.globalAlpha = 1; g.restore();
       if (!this.cl.open) Looks.neon(g, this.cl.edge, 1.6 / u, () => g.rect(0, 0, W, H));
       g.restore(); S.up = 1;
       this.caption(S, m, now, cw, ch, W, H, u);

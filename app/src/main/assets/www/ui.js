@@ -180,7 +180,7 @@
   // ---------- Spielauswahl in Gruppen ----------
   const GROUPS = [
     ['zuletzt', 'Zuletzt', 'uhr', 'Zuletzt gespielt'],
-    ['kampf', 'Kampf', 'fire', 'Schießen, sprengen, rempeln', ['tanks', 'bombs', 'jagd', 'sumo']],
+    ['kampf', 'Kampf', 'fire', 'Schießen, sprengen, rempeln', ['rumble', 'tanks', 'bombs', 'jagd', 'sumo']],
     ['tempo', 'Tempo', 'tempo', 'Fahren, flitzen, springen', ['tron', 'crash', 'hockey', 'lava']],
     ['brett', 'Brett', 'krone', 'Brettspiele zum Überlegen', ['schach', 'muehle', 'dame', 'vier', 'schiffe']],
     ['karten', 'Karten', 'karten', 'Karten, Würfel und Raten', ['karten', 'wuerfel', 'rauswurf', 'galgen']]

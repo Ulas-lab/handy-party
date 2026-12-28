@@ -1,8 +1,8 @@
 {
-  "code": 8,
-  "name": "0.7.1",
-  "notes": "Probe: Wenn du das hier einbaust, klappen die Updates",
-  "size": 2571862,
-  "sha256": "67c17093ec638439b52ad3dd30f3da28fa4f1ce38c7eaf06c33bbe2dd7dc84ba",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/d9cb7362da632143d1e183d3e3c806ca460c7405/Handy-Party.apk"
+  "code": 9,
+  "name": "0.8",
+  "notes": "Spiele in Gruppen: Kampf, Tempo, Brett, Karten",
+  "size": 2572646,
+  "sha256": "bf65ceebe2f44b6786d9cb80df98bbd7f570da94214ce4eab69c7ce49e5bc8d7",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/98d50dd9ceec209d9ebfd9c4ffc9d165098646e1/Handy-Party.apk"
 }

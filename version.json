@@ -1,8 +1,8 @@
 {
-  "code": 11,
-  "name": "0.10",
-  "notes": "Über Internet spielen mit Link, Robo-Rumble-Kamera folgt dir",
-  "size": 2612035,
-  "sha256": "397b870764eff62d0e3c8255a761f114ff5d7787e3ac27bde285da9896845f2b",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/dc93e8c6b73ab08cfffb64737ca5f01356891a41/Handy-Party.apk"
+  "code": 12,
+  "name": "0.11",
+  "notes": "Neues Spiel: Diebe im Museum",
+  "size": 2619853,
+  "sha256": "3c1cadb5bbd4c842ba58830d58c540242d83e660a290d91a7fb341cc835cea9d",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/033a53f167f141cc65155d5f2bcbc6f8d28d83c6/Handy-Party.apk"
 }

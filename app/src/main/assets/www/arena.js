@@ -29,7 +29,7 @@
       el.querySelector('#bar button').onclick = o.onQuit;
       const pads = el.querySelector('#pads');
       if (this.cl.control === 'seiten') { const l = this.fire.cloneNode(true); l.className = 'left'; l.lastChild.replaceChildren(Looks.svg('links')); pads.prepend(l); this.left = l; }
-      else pads.insertAdjacentHTML('afterbegin', this.cl.control === 'swipe' ? '<div id="swipe">Wische irgendwo in die Richtung, in die du fahren willst</div>' : '<div id="stick"><i></i></div>');
+      else pads.insertAdjacentHTML('afterbegin', this.cl.control === 'swipe' ? '<div id="swipe">' + (this.cl.quer ? 'Wische auf dieser Hälfte zum Lenken' : 'Wische irgendwo in die Richtung, in die du fahren willst') + '</div>' : '<div id="stick"><i></i></div>');
       this.knob = el.querySelector('#stick i');
       this.controls(pads);
       const frame = () => { if (this.dead) return; this.raf = requestAnimationFrame(frame); this.draw(); };
@@ -123,7 +123,7 @@
       el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down.set(e.pointerId, e.clientX < innerWidth / 2 ? 3 : 1); tell(); });
       ['pointerup', 'pointercancel'].forEach(k => el.addEventListener(k, e => { if (down.delete(e.pointerId)) tell(); }));
     }
-    /* Bild auf dem Kopf, damit jeder sein Tor unten hat (Hockey). */
+    /* Bild auf dem Kopf, damit zu zweit jeder sein Tor links hat (Hockey). */
     flipped() { return !!(this.cl.flip && this.S && this.S.map && this.cl.flip(this.S.map, this.room.you)); }
 
     // ---------- Bild ----------

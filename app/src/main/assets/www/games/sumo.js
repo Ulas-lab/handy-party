@@ -2,13 +2,13 @@
 (function (root) {
   'use strict';
   const { f, turn, dir } = Kit;
-  const W = 10, H = 15, CELL = 0.66, R = 0.6, CX = W / 2, CY = H / 2, SAFE = 8, SHRINK = 42, WARN = 1.6, KINDS = ['schild', 'tempo'];
-  const SIZE = { 2: [3.8, 5.2], 3: [4.1, 5.8], 4: [4.5, 6.4] };
+  const W = 15, H = 10, CELL = 0.66, R = 0.6, CX = W / 2, CY = H / 2, SAFE = 8, SHRINK = 42, WARN = 1.6, KINDS = ['schild', 'tempo'];
+  const SIZE = { 2: [5.2, 3.8], 3: [5.8, 4.1], 4: [6.4, 4.5] };
 
   /* Sechseckfelder, sortiert in der Reihenfolge, in der sie wegbrechen (außen zuerst). */
   function field(n, rng) {
     const [rx, ry] = SIZE[Math.min(4, Math.max(2, n))], out = [];
-    for (let j = -9; j <= 9; j++) for (let i = -6; i <= 6; i++) {
+    for (let j = -6; j <= 6; j++) for (let i = -7; i <= 7; i++) {
       const x = (i + (j & 1) / 2) * CELL * 1.74, y = j * CELL * 1.51, d = Math.hypot(x / rx, y / ry);
       if (d <= 1) out.push([f(CX + x), f(CY + y), d + rng() * 0.16]);
     }
@@ -41,7 +41,7 @@
     }
 
     return {
-      rounds: 5, every: 0.05, hold: true,
+      first: 5, rounds: 5, every: 0.05, hold: true,
       setup() {
         cells = field(m.ids.length, c.rng); men = {}; items = []; gone = warned = 0; nextItem = 5;
         const [rx, ry] = SIZE[Math.min(4, Math.max(2, m.ids.length))], off = c.rng() * 6.28;
@@ -106,7 +106,7 @@
     g.strokeStyle = '#07060f'; g.lineWidth = s * 0.13; g.lineCap = 'round'; g.beginPath(); g.moveTo(ex - s * 0.5, ey - s * 0.4); g.lineTo(ex - s * 0.12, ey - s * 0.24); g.moveTo(ex + s * 0.5, ey - s * 0.4); g.lineTo(ex + s * 0.12, ey - s * 0.24); g.stroke();
   }
   const client = {
-    W, H, delay: 60, control: 'stick', button: 'tempo', edge: '#a56bff', open: true, hint: 'Rempel sie runter!',
+    W, H, quer: true, delay: 60, control: 'stick', button: 'tempo', edge: '#a56bff', open: true, hint: 'Rempel sie runter!',
     energy: (S, p) => 1 - p[6],
     draw(g, S) {
       const s = S.snap, cells = S.map.cells, d = S.sumo = S.sumo || { n: s.n, fall: [], look: {} };

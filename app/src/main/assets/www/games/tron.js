@@ -1,7 +1,7 @@
 /* Tron-Arena: Leuchtspuren auf einem Raster. Turbo = zwei Felder pro Takt, Spur hat regelmäßig Lücken. */
 (function (root) {
   'use strict';
-  const W = 40, H = 52, TICK = 0.09, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const W = 60, H = 34, TICK = 0.09, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
   const TRAIL = 16, GAP = 2, BOOST_USE = 0.055, BOOST_FILL = 0.011;
 
   const create = c => Match(c, m => {
@@ -48,7 +48,7 @@
       b.boost = level > 0 && b.e > 0.6 && run(b, best) > 14 && heads.some(h => Math.hypot(h.x - b.x, h.y - b.y) < 14);
     }
     return {
-      rounds: 5, every: 0,
+      first: 5, rounds: 5, every: 0,
       setup() {
         grid = new Uint8Array(W * H); fresh = []; acc = 0; bikes = {};
         // Startplätze im Kreis, Fahrtrichtung quer zur Mitte, damit niemand sofort frontal zusammenstößt.
@@ -117,7 +117,7 @@
     g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x - PX * 0.2, y - PX * 0.2, PX * 0.4, PX * 0.4);
   }
   const client = {
-    W, H, delay: 95, control: 'swipe', button: 'turbo', edge: '#28e7ff',
+    W, H, quer: true, delay: 95, control: 'swipe', button: 'turbo', edge: '#28e7ff',
     onMap(S) {
       if (!S.trail) { const c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX; S.trail = c.getContext('2d'); }
       S.trail.clearRect(0, 0, W * PX, H * PX);

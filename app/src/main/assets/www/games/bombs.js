@@ -1,8 +1,8 @@
 /* Bomben-Labyrinth. Felder: 0 frei, 1 Säule, 2 Kiste, 3 Reichweite, 4 Extrabombe, 5 Tempo, 6 Schild. */
 (function (root) {
   'use strict';
-  const W = 13, H = 17, FUSE = 2.2, FLAME = 0.45, CLOSE_AT = 75, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  const SPAWN = [[0, 0], [12, 16], [12, 0], [0, 16], [0, 8], [12, 8], [6, 0], [6, 16]], ICON = { 3: ['weite', '#ffb01f'], 4: ['bomb', '#ff3d81'], 5: ['tempo', '#c6ff3d'], 6: ['schild', '#28e7ff'] };
+  const W = 19, H = 11, FUSE = 2.2, FLAME = 0.45, CLOSE_AT = 75, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const SPAWN = [[0, 0], [18, 10], [18, 0], [0, 10], [6, 0], [12, 10], [12, 0], [6, 10]], ICON = { 3: ['weite', '#ffb01f'], 4: ['bomb', '#ff3d81'], 5: ['tempo', '#c6ff3d'], 6: ['schild', '#28e7ff'] };
   const SPIRAL = (() => {
     const out = []; let a = 0, b = 0, c = W - 1, d = H - 1;
     while (a <= c && b <= d) {
@@ -115,7 +115,7 @@
       c.emit(['boom', b.x + 0.5, b.y + 0.5, 1.2, 0]);
     }
     return {
-      rounds: 5, every: 0.05, hold: true,
+      first: 5, rounds: 5, every: 0.05, hold: true,
       setup() {
         grid = new Uint8Array(W * H); bombs = []; flames = new Map(); closed = 0; men = {};
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -171,7 +171,7 @@
   });
 
   const client = {
-    W, H, delay: 60, control: 'pad', button: 'bomb', edge: '#ff3d81',
+    W, H, quer: true, delay: 60, control: 'pad', button: 'bomb', edge: '#ff3d81',
     /* Wände und Kisten ändern sich selten: einmal malen, dann nur kopieren. */
     onMap(S) {
       const PX = 40, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W * PX; c.height = H * PX; g.scale(PX, PX);

@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
     /** Noch nicht uebertragene Nachrichten je Gegenstelle; nur im UI-Thread benutzt. */
     private final Map<String, Set<Long>> pending = new HashMap<>();
 
+    private Updater updater;
     private boolean playing;
 
     private TextToSpeech tts;
@@ -96,6 +97,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         nearby = Nearby.getConnectionsClient(this);
+        updater = new Updater(this, (state, info) -> emit("update", state, "info", info == null ? new JSONObject() : info));
 
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
@@ -129,7 +131,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        updater.resumed();
+    }
+
+    @Override
     protected void onDestroy() {
+        updater.close();
         nearby.stopAdvertising();
         nearby.stopDiscovery();
         nearby.stopAllEndpoints();
@@ -468,9 +477,25 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** Oeffnet die Download-Seite im Browser; die App selbst geht nie ins Internet. */
+        /** Fragt GitHub nach der neuesten Version; Antwort kommt als Ereignis "update". */
+        @JavascriptInterface
+        public void checkUpdate() {
+            runOnUiThread(() -> updater.check());
+        }
+
         @JavascriptInterface
         public void update() {
+            runOnUiThread(() -> updater.start());
+        }
+
+        @JavascriptInterface
+        public boolean canUpdate() {
+            return updater.allowed();
+        }
+
+        /** Notausgang, falls das Update in der App nicht klappt. */
+        @JavascriptInterface
+        public void openPage() {
             runOnUiThread(() -> {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(UPDATES)));

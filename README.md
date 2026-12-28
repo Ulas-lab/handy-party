@@ -5,11 +5,11 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.6**
+Aktuelle Version: **0.7**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
-3. Updates einfach darüber installieren. Alle Mitspieler brauchen dieselbe Version.
+3. Ab Version 0.7 holt sich die App Updates selbst: auf „Jetzt updaten“ tippen, fertig. Dafür fragt sie beim Start kurz bei GitHub nach der neuesten Version. Alle Mitspieler brauchen dieselbe Version.
 
 Nötig sind Android 7 oder neuer und die Google-Dienste. Die Handys verbinden sich direkt über Bluetooth/WLAN (Google Nearby).
 
@@ -57,3 +57,7 @@ Jedes Spiel hat eigene Retro-Musik, und ein Roboter sagt Sieger und Verlierer an
 Aufbau in `app/src/main/assets/www`: `room.js` (Raum, Gastgeber rechnet alles), `games/match.js` (Runden und Punkte),
 `games/*.js` (je ein Spiel mit Regeln, Computergegner und Zeichnung), `games/brett.js` und `tisch.js` (Ablauf und Ansicht der Brettspiele), `arena.js` (Bild und Steuerung der Actionspiele), `klang.js` (Musik, Geräusche, Stimme), `ui.js` (Bildschirme, Verbindung).
 Ein neues Spiel ist eine neue Datei in `games/`, eingetragen in `index.html`.
+
+## Neue Version veröffentlichen
+
+Version in `app/build.gradle` und hier erhöhen, bauen, `Handy-Party.apk` committen, dann `node dev/version.js "Was ist neu"` ausführen, `version.json` committen und beides hochladen. Erst `version.json` macht das Update auf den Handys sichtbar.

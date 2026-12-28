@@ -86,6 +86,7 @@
 
   window.onNative = json => {
     const e = JSON.parse(json);
+    if (e.type === 'update') return onUpdate(e.id, e.info);
     if (e.type === 'voice') return Klang.heard(e.id, e.data);
     if (e.type === 'reopenFailed') { setTimeout(() => host && !quiet && !host.solo && Native.reopen(hostName), 2500); return; }
     if (e.type === 'back') { if (mode === 'home') Native.exit(); else if (mode === 'room') askLeave(); else reset(); }
@@ -134,6 +135,32 @@
     else if (m.t === 'ev') arena.onEvent(m.e);
   }
 
+  // ---------- Updates ----------
+  /* Beim Start fragt die App nach einer neuen Version; geladen wird erst auf Knopfdruck. */
+  const updBox = el('div', { className: 'upd' }), updRow = el('div', { className: 'row' });
+  let upd = { state: 'pruefen' };
+  function startUpdate() { store.set('updateWunsch', Date.now()); upd = { state: 'laden', pct: 0 }; showUpdate(); Native.update(); }
+  function showUpdate() {
+    const { state, name, notes, pct, text } = upd, card = (...k) => updBox.replaceChildren(el('div', { className: 'card' }, ...k)), bar = p => el('div', { className: 'balken' }, el('i', { style: 'width:' + p + '%' }));
+    if (state === 'neu') card(el('h2', null, 'Version ' + name + ' ist da!'), notes && el('div', { className: 'note' }, notes), btn('Jetzt updaten', startUpdate));
+    else if (state === 'erlauben') card(el('b', null, 'Einmal erlauben, dann geht es von allein weiter'), el('div', { className: 'note' }, 'Schalte „Dieser Quelle vertrauen“ ein und geh zurück zu Handy-Party.'));
+    else if (state === 'laden') card(el('b', null, 'Update wird geladen … ' + pct + ' %'), bar(pct));
+    else if (state === 'einbauen') card(el('b', null, 'Update wird eingebaut …'), bar(100), el('div', { className: 'note' }, 'Gleich schließt sich die App. Öffne sie danach einfach wieder.'));
+    else if (state === 'fehler') card(el('b', null, text), el('div', { className: 'row levels' }, btn('Nochmal', startUpdate, 'small'), btn('Im Browser laden', () => Native.openPage(), 'plain small')));
+    else if (state === 'fertig') card(el('h2', null, 'Version ' + Native.version() + ' ist drauf!'), el('div', { className: 'note' }, 'Zusammen spielen geht nur, wenn alle dieselbe Version haben.'));
+    else updBox.replaceChildren();
+    const quiet = { pruefen: 'Suche nach Updates …', aktuell: 'ist aktuell', offline: 'Kein Internet für Updates' }[state];
+    updRow.replaceChildren(el('span', { className: 'note', style: 'flex:1' }, 'Version ' + Native.version() + (state === 'aktuell' ? ' ' + quiet : quiet ? ' · ' + quiet : '')), ...(['aktuell', 'offline', 'fertig'].includes(state) ? [btn('Update suchen', () => { upd = { state: 'pruefen' }; showUpdate(); Native.checkUpdate(); }, 'plain small')] : []));
+  }
+  function onUpdate(state, info) { upd = { ...info, state }; if (state === 'fehler' || state === 'aktuell') store.set('updateWunsch', 0); showUpdate(); }
+  function firstCheck() {
+    const old = store.get('version'), now = Native.version(); store.set('version', now);
+    if (old && old !== now) { store.set('updateWunsch', 0); upd = { state: 'fertig' }; return showUpdate(); }
+    // Manche Handys beenden die App, sobald man das Installieren erlaubt: dann hier weitermachen.
+    if (Date.now() - (+store.get('updateWunsch') || 0) < 300000 && Native.canUpdate()) { store.set('updateWunsch', 0); upd = { state: 'laden', pct: 0 }; showUpdate(); return Native.update(); }
+    showUpdate(); Native.checkUpdate();
+  }
+
   // ---------- Bildschirme ----------
   const dot = c => el('span', { className: 'dot', style: `background:${COLORS[c % 8]};--g:${COLORS[c % 8]}` });
   const reqCards = () => requests.map(r => el('div', { className: 'card' }, el('div', { className: 'row' }, el('b', null, r.name + ' will mitspielen'),
@@ -156,9 +183,9 @@
       const name = el('input', { value: store.get('name') || '', placeholder: 'Dein Name', maxLength: 12, oninput: () => { store.set('name', name.value); a.disabled = b.disabled = s.disabled = !name.value.trim(); } });
       const none = !(store.get('name') || '').trim();
       const a = btn('Raum öffnen', () => openRoom(false), '', none), b = btn('Mitspielen', search, 'blue', none), s = btn('Alleine gegen Computer', () => openRoom(true), 'plain', none);
-      page(el('div', { className: 'grow' }), logo(), el('div', { className: 'sub' }, 'Zusammen zocken, auch ohne Internet'), warn(), name, a, b, s,
+      page(el('div', { className: 'grow' }), logo(), el('div', { className: 'sub' }, 'Zusammen zocken, auch ohne Internet'), warn(), updBox, name, a, b, s,
         el('div', { className: 'note' }, 'Einer öffnet den Raum, die anderen tippen auf „Mitspielen“. Bluetooth und WLAN müssen an sein, eine WLAN-Verbindung braucht ihr nicht.'), el('div', { className: 'grow' }),
-        el('div', { className: 'row' }, el('span', { className: 'note', style: 'flex:1' }, 'Version ' + Native.version()), btn('Update holen', () => Native.update(), 'plain small')));
+        updRow);
     } else if (mode === 'search') {
       page(el('h1', null, 'Räume in der Nähe'), el('div', { className: 'spin' }), [...found].map(([id, f]) => btn('Bei ' + f.name + ' mitspielen', () => join(id))),
         !found.size && el('div', { className: 'sub' }, 'Suche läuft. Das kann einige Sekunden dauern.'), el('div', { className: 'grow' }), btn('Zurück', () => reset(), 'plain'));
@@ -185,5 +212,5 @@
     }
     if (lost) showLost();
   }
-  render();
+  render(); firstCheck();
 })();

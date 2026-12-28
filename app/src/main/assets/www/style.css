@@ -227,3 +227,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 .figur4::before{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--g);border:2px solid #07060f;box-shadow:0 0 9px var(--g),inset 0 0 0 4px #0003}
 .figur4.geht{z-index:2}.figur4.geht::before{border-color:#fff;animation:puls .4s infinite alternate}
 .wurf{display:flex;align-items:center;gap:14px;width:100%;max-width:460px;flex:none}.wurf .w{flex:none;width:56px}.wurf span{flex:1;font-weight:800}
+/* Updates */
+.upd:empty{display:none}.upd .card{display:grid;gap:10px;border-left:4px solid var(--lime)}
+.balken{height:12px;background:#2a2450;border-radius:6px;overflow:hidden}.balken i{display:block;height:100%;background:var(--lime);transition:width .2s}

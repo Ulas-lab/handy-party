@@ -1,8 +1,8 @@
 {
-  "code": 9,
-  "name": "0.8",
-  "notes": "Spiele in Gruppen: Kampf, Tempo, Brett, Karten",
-  "size": 2572646,
-  "sha256": "bf65ceebe2f44b6786d9cb80df98bbd7f570da94214ce4eab69c7ce49e5bc8d7",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/98d50dd9ceec209d9ebfd9c4ffc9d165098646e1/Handy-Party.apk"
+  "code": 10,
+  "name": "0.9",
+  "notes": "Neues Spiel: Robo-Rumble",
+  "size": 2583158,
+  "sha256": "3da761f3b468cdcb79b042ec124ecf4eeab1037d70e9992486e31dc3f101b651",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/cdfe8ce53b0c96b3da566f4ad104221b87022415/Handy-Party.apk"
 }

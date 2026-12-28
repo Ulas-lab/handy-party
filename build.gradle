@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' version '8.7.3' apply false }
+
+// Build-Dateien liegen ausserhalb des sciebo-Ordners, damit sie nicht synchronisiert werden.
+allprojects {
+    layout.buildDirectory = file("${System.getProperty('user.home')}/.handy-party-build/${project.name}")
+}

@@ -1,8 +1,8 @@
 {
-  "code": 13,
-  "name": "0.12",
-  "notes": "Diebe im Museum: größeres Museum, großer Schatz, Käfig zum Befreien",
-  "size": 2609061,
-  "sha256": "6e2e2fb4ab9113e85f071e90c8298342495f4e8ec8ccb406a7156880001858f2",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/aad2eb441d64d3e8331f8d64bdf44f1f6f31002e/Handy-Party.apk"
+  "code": 14,
+  "name": "0.13",
+  "notes": "Neues Spiel: Turbo-Karts mit vier Strecken und sechs Items",
+  "size": 2624303,
+  "sha256": "c8dd10a178ce3dd4efcb68aafba183b7316916c440dde5c3dda380a7a04c9aa4",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/7239932a1913066b932f1462e03efba55b376fe6/Handy-Party.apk"
 }

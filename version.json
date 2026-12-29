@@ -1,8 +1,8 @@
 {
-  "code": 15,
-  "name": "0.14",
-  "notes": "Turbo-Karts in 3D: Häuser wachsen im Takt der Musik, neue Lenkung",
-  "size": 3102021,
-  "sha256": "b415e3f3b677432685cf758cdbfa5cea99987e82e6735a8ddbce37c29429f6dc",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/295e9a898029442417a83af1ad6f0b06caebec59/Handy-Party.apk"
+  "code": 16,
+  "name": "0.15",
+  "notes": "Neu: Kristall-Bande! Zwei gegen zwei in 3D mit vier Helden. Bei den Turbo-Karts wippen die Häuser nicht mehr.",
+  "size": 3450809,
+  "sha256": "dc3698a4bf0b17ac178e5ee387fa0c6f506db808ed312faa7985c0fe2b059520",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/803214993c4257592415b9cd8b4b18df52dccf4b/Handy-Party.apk"
 }

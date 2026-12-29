@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   root.KristallBild = K => {
-    const { HELD, KARTEN, GOAL, NX, NY, GUT, BOES, LILA, GOLD } = K, H = 12, NPC = { 101: 'Rudi', 102: 'Rosi', 103: 'Rolf' }, { clamp } = Kit;
+    const { HELD, KARTEN, GOAL, NX, NY, GUT, BOES, LILA, GOLD } = K, H = 12, KLEIN = 0.75, NPC = { 101: 'Rudi', 102: 'Rosi', 103: 'Rolf' }, { clamp } = Kit;
     let wahl = null, act = null;
     const voll = () => !!root.Kristall3D && !Kristall3D.kaputt, uhr = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
@@ -48,12 +48,12 @@
     // ---------- Flache Ansicht ----------
     function flach(g, S, me, team, gut, sieht) {
       const s = S.snap, m = S.map, W = client.W, st = [['#2b2358', '#251e4e', '#7a63f0', '#1fae9a'], ['#5f9a34', '#558c2c', '#c49660', '#1f7a3a'], ['#5f4240', '#563a38', '#c8683e', '#8a9a30']][m.track], V = S.cam = S.cam || { x: S.blick[0], y: S.blick[1] };
-      const rx = Math.max(0, NX / 2 - W / 2 + 0.5), ry = Math.max(0, NY / 2 - H / 2 + 1); V.x += (clamp(S.blick[0], NX / 2 - rx, NX / 2 + rx) - V.x) * 0.1; V.y += (clamp(S.blick[1], NY / 2 - ry, NY / 2 + ry) - V.y) * 0.1; S.view = { k: 1, x: W / 2 - V.x, y: H / 2 - V.y }; g.save(); g.translate(S.view.x, S.view.y);
+      const rx = Math.max(0, NX / 2 - W / 2 / KLEIN + 0.5), ry = Math.max(0, NY / 2 - H / 2 / KLEIN + 1); V.x += (clamp(S.blick[0], NX / 2 - rx, NX / 2 + rx) - V.x) * 0.1; V.y += (clamp(S.blick[1], NY / 2 - ry, NY / 2 + ry) - V.y) * 0.1; S.view = { k: KLEIN, x: W / 2 - V.x * KLEIN, y: H / 2 - V.y * KLEIN }; g.save(); g.translate(S.view.x, S.view.y); g.scale(KLEIN, KLEIN);
       const buesche = []; m.rows.forEach((r, j) => [...r].forEach((q, i) => { g.fillStyle = q === 'w' ? '#2a7fc0' : (i + j) % 2 ? st[0] : st[1]; g.fillRect(i, j, 1.02, 1.02); if (q === '#') { kasten(g, i, j + 0.12, 1, 0.88, '#00000060'); kasten(g, i + 0.02, j - 0.08, 0.96, 0.96, st[2], 0.12); } if (q === 'k') { kasten(g, i + 0.06, j + 0.06, 0.88, 0.88, '#7a4a1c'); kasten(g, i + 0.16, j + 0.16, 0.68, 0.68, '#c98436', 0.05); } if (q === 'b') buesche.push([i, j]); }));
       kasten(g, NX / 2 - 1, NY / 2 - 1, 2, 2, '#4a1a90', 1); for (const z of s.z) { g.globalAlpha = 0.3; g.fillStyle = GUT; g.beginPath(); g.arc(z[0], z[1], z[2], 0, 7); g.fill(); g.globalAlpha = 1; } for (const q of s.g) kristall(g, q[1], q[2], 0.32, true);
       for (const b of s.b) { if (b[4] > 2) { g.strokeStyle = gut(b[5]) ? GUT : BOES; g.lineWidth = 0.08; g.beginPath(); g.arc(b[6], b[7], b[4] === 4 ? 2.9 : 1.55, 0, 7); g.stroke(); g.fillStyle = '#17132f'; g.beginPath(); g.arc(b[1], b[2] - Math.sin(b[8] * 3.14) * 1.4, 0.32, 0, 7); g.fill(); } else { const l = b[4] === 2 ? 1.2 : 0.35; Looks.neon(g, ['#ffd23d', '#4dff9a', '#28e7ff'][b[4]], 0.12, () => { g.moveTo(b[1] - Math.cos(b[3]) * l, b[2] - Math.sin(b[3]) * l); g.lineTo(b[1] + Math.cos(b[3]) * l, b[2] + Math.sin(b[3]) * l); }); } }
       for (const p of s.p) if (!(p[9] & 64) && sieht(p)) { const h = HELD[p[4]]; g.fillStyle = gut(m.teams[p[0]]) ? GUT : BOES; g.beginPath(); g.arc(p[1], p[2], 0.55, 0, 7); g.fill(); g.fillStyle = '#14112b'; g.beginPath(); g.arc(p[1], p[2], 0.46, 0, 7); g.fill(); Looks.icon(g, ICON[p[4]], p[1], p[2], 0.55, h.col); g.strokeStyle = '#fff'; g.lineWidth = 0.1; g.beginPath(); g.moveTo(p[1] + Math.cos(p[3]) * 0.5, p[2] + Math.sin(p[3]) * 0.5); g.lineTo(p[1] + Math.cos(p[3]) * 0.8, p[2] + Math.sin(p[3]) * 0.8); g.stroke(); }
-      g.globalAlpha = 0.6; for (const [i, j] of buesche) kasten(g, i, j, 1, 1, st[3], 0.3); g.globalAlpha = 1; g.restore(); return (x, y) => [x + S.view.x, y + S.view.y - 1.05, 9];
+      g.globalAlpha = 0.6; for (const [i, j] of buesche) kasten(g, i, j, 1, 1, st[3], 0.3); g.globalAlpha = 1; g.restore(); return (x, y) => [x * KLEIN + S.view.x, (y - 1.05) * KLEIN + S.view.y, 9];
     }
 
     const ICON = ['hammer', 'fire', 'bomb', 'herz'];

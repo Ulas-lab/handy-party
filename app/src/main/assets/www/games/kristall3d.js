@@ -1,7 +1,7 @@
 /* Kristall-Bande in 3D: Arena schräg von oben. Werkzeug in raum3d.js; ohne 3D zeichnet kristallbild.js flach. */
 (function (root) {
   'use strict';
-  const NX = 30, NY = 19, CX = NX / 2, CZ = NY / 2, GRAS = 40;
+  const NX = 30, NY = 19, CX = NX / 2, CZ = NY / 2, GRAS = 40, FERN = 1.35;
   const STIL = [
     { a: '#3a2f78', b: '#31286a', wand: '#4a3aa8', dach: '#7a63f0', gras: ['#0a3a5a', '#28f0d0'], rand: '#120c30', sonne: '#c8b8ff', oben: '#a090ff', unten: '#40205a', hell: 2.7, sonn: 2.4, wasser: ['#4a0a6a', '#ff3dc8'], band: '#ff3dc8', licht: 1.05, glanz: 0.3 },
     { a: '#7fc03a', b: '#6fb02e', wand: '#b98a58', dach: '#e2b77c', gras: ['#0f6a35', '#7fe04a'], rand: '#4f8a34', sonne: '#fff0d0', oben: '#ffffff', unten: '#8a9a5a', hell: 1.7, sonn: 2.5, wasser: ['#0a6fb0', '#3fd0f0'], licht: 0.85, glanz: 0.14 },
@@ -31,7 +31,7 @@
   function arena(rows, nr, runde) {
     if (welt && welt.runde === runde && welt.nr === nr) { if (welt.rows !== rows) fuellen(rows); return; }
     if (welt) { szene.remove(welt.g); weg(welt.g); } for (const id in schuesse) szene.remove(schuesse[id].o); schuesse = {};
-    const st = STIL[nr], g = new D.Group(); let saat = 41 + nr; const rnd = () => (saat = saat * 16807 % 2147483647) / 2147483647; szene.add(g); szene.background = farbe(st.rand); szene.fog = new D.FogExp2(st.rand, 0.02);
+    const st = STIL[nr], g = new D.Group(); let saat = 41 + nr; const rnd = () => (saat = saat * 16807 % 2147483647) / 2147483647; szene.add(g); szene.background = farbe(st.rand); szene.fog = new D.FogExp2(st.rand, 0.02 / FERN);
     himmel.color.set(st.oben); himmel.groundColor.set(st.unten); himmel.intensity = st.hell; sonne.color.set(st.sonne); sonne.intensity = st.sonn;
     const Z = 48, boden = K.bild(NX * Z, NY * Z, (c, w, h) => {
       for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { c.fillStyle = (i + j) % 2 ? st.a : st.b; c.fillRect(i * Z, j * Z, Z, Z); if (nr !== 1) { c.strokeStyle = '#ffffff10'; c.lineWidth = 2; c.strokeRect(i * Z + 2, j * Z + 2, Z - 4, Z - 4); } }
@@ -137,9 +137,12 @@
     welt.kreise = welt.kreise || []; while (welt.kreise.length < s.z.length) { const m = new D.Group(); for (const [geo, k, op, q] of [[teil.wellenring, 1, 0.8, 1], [teil.scheibe, 1, 0.2, 1 / 0.62]]) { const r = new D.Mesh(geo, new D.MeshBasicMaterial({ color: farbe('#1fe07a', k), transparent: true, opacity: op, depthWrite: false })); r.scale.setScalar(q); m.add(r); } welt.g.add(m); welt.kreise.push(m); }
     welt.kreise.forEach((m, i) => { const z = s.z[i]; m.visible = !!z; if (!z) return; m.position.set(z[0], 0.04, z[1]); m.scale.set(z[2], 1, z[2]); if (Math.random() < 0.5) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * z[2]; funke(z[0] + Math.cos(a) * r, 0.1, z[1] + Math.sin(a) * r, '#4dff9a', 0.3, 0.9, 0, 1.6, 0); } });
     wellen = wellen.filter(q => { q.t += dt / 0.4; const k = Math.min(1, q.t); q.m.scale.setScalar(q.r * (0.3 + 0.9 * Math.sqrt(k))); q.m.material.opacity = 0.9 * (1 - k); if (k < 1) return true; szene.remove(q.m); q.m.material.dispose(); return false; });
-    // Kamera: ruhig, bleibt in der Arena
-    const halb = 4.3 * cam.aspect, rx = Math.max(0, CX + 5.5 - halb), x = Math.max(CX - rx, Math.min(CX + rx, o.blick[0])), z = Math.max(3.4, Math.min(NY - 2, o.blick[1])); if (!kam || kam.runde !== o.runde) kam = { x, z, runde: o.runde }; const e = 1 - Math.exp(-dt * 4); kam.x += (x - kam.x) * e; kam.z += (z - kam.z) * e;
-    cam.position.set(kam.x, 11.4, kam.z + 10.4); cam.lookAt(kam.x, 0.2, kam.z + 0.1); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    // Kamera: ruhig, hält am Spielfeldrand an. Zu sehen sind 7,9 Felder nach hinten, 4,6 nach vorn und halb zu jeder Seite, alles mal FERN
+    const [bx, bz] = o.blick, grenz = (v, a, b) => Math.max(a, Math.min(b, v)), rx = Math.max(0, CX + 1.5 - 4.3 * FERN * cam.aspect), z = grenz(bz, 7.9 * FERN - 6.5, NY + 0.6 - 4.6 * FERN);
+    // In den Ecken geht es weiter mit, damit du nie aus dem Bild oder unter die Knöpfe gerätst
+    const r = 0.277 * cam.aspect * (15.4 * FERN + 0.68 * (z - bz)) * (0.85 - 0.25 * grenz((bz - z + 2) / 5, 0, 1)), x = grenz(grenz(bx, CX - rx, CX + rx), bx - r, bx + r);
+    if (!kam || kam.runde !== o.runde) kam = { x, z, runde: o.runde }; const e = 1 - Math.exp(-dt * 4); kam.x += (x - kam.x) * e; kam.z += (z - kam.z) * e;
+    cam.position.set(kam.x, 11.4 * FERN, kam.z + 10.4 * FERN); cam.lookAt(kam.x, 0.2 * FERN, kam.z + 0.1 * FERN); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     stauben(dt, cam); K.zeig(szene, cam, dt, st.licht, st.glanz);
   }
   root.Kristall3D = { start(el) { laeuft = true; kam = null; alt = null; if (welt) { szene.remove(welt.g); weg(welt.g); welt = null; } Raum3D.start(el, sicht); }, stop() { laeuft = false; Raum3D.stop(); }, bereit: () => Raum3D.bereit(sicht), zeichne, ereignis, ort: (...a) => K.ort(cam, ...a), get kaputt() { return Raum3D.kaputt; } };

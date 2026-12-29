@@ -15,7 +15,7 @@
   }
 
   // ---------- Geräusche ----------
-  const SOUNDS = { boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
+  const SOUNDS = { herz: [75, 38, 0.14, 'sine', 0.5], frei: [330, 1320, 0.3, 'triangle', 0.2], boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
   function sound(name) {
     try {
       const [f, to, len, type, vol] = SOUNDS[name], a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;

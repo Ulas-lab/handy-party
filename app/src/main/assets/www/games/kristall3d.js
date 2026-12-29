@@ -1,7 +1,7 @@
 /* Kristall-Bande in 3D: Arena schräg von oben. Werkzeug in raum3d.js; ohne 3D zeichnet kristallbild.js flach. */
 (function (root) {
   'use strict';
-  const NX = 24, NY = 15, GRAS = 40;
+  const NX = 30, NY = 19, CX = NX / 2, CZ = NY / 2, GRAS = 40;
   const STIL = [
     { a: '#3a2f78', b: '#31286a', wand: '#4a3aa8', dach: '#7a63f0', gras: ['#0a3a5a', '#28f0d0'], rand: '#120c30', sonne: '#c8b8ff', oben: '#a090ff', unten: '#40205a', hell: 2.7, sonn: 2.4, wasser: ['#4a0a6a', '#ff3dc8'], band: '#ff3dc8', licht: 1.05, glanz: 0.3 },
     { a: '#7fc03a', b: '#6fb02e', wand: '#b98a58', dach: '#e2b77c', gras: ['#0f6a35', '#7fe04a'], rand: '#4f8a34', sonne: '#fff0d0', oben: '#ffffff', unten: '#8a9a5a', hell: 1.7, sonn: 2.5, wasser: ['#0a6fb0', '#3fd0f0'], licht: 0.85, glanz: 0.14 },
@@ -12,7 +12,7 @@
 
   function bauen(k) {
     K = k; D = K.D; ({ farbe, bemalt, weg } = K); d0 = new D.Object3D(); szene = new D.Scene(); cam = new D.PerspectiveCamera(31, 2, 0.5, 120); uT = { value: 0 }; uIch = { value: [0, 1].map(() => new D.Vector2(-99, 0)) };
-    himmel = new D.HemisphereLight('#fff', '#444', 2); sonne = new D.DirectionalLight('#fff', 2.5); sonne.position.set(5, 15, 15.5); sonne.target.position.set(12, 0, 7.5); sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -15, right: 15, top: 12, bottom: -12, near: 1, far: 45 }); sonne.shadow.bias = -0.001; sonne.shadow.normalBias = 0.03;
+    himmel = new D.HemisphereLight('#fff', '#444', 2); sonne = new D.DirectionalLight('#fff', 2.5); sonne.position.set(CX - 7, 15, CZ + 8); sonne.target.position.set(CX, 0, CZ); sonne.shadow.mapSize.set(2048, 2048); Object.assign(sonne.shadow.camera, { left: -18, right: 18, top: 14, bottom: -14, near: 1, far: 50 }); sonne.shadow.bias = -0.001; sonne.shadow.normalBias = 0.03;
     szene.add(himmel, sonne, sonne.target); ({ funke, stauben } = K.staub(szene));
     const flach = new D.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ring = new D.RingGeometry(0.62, 0.74, 36).rotateX(-Math.PI / 2), scheibe = new D.CircleGeometry(0.62, 32).rotateX(-Math.PI / 2), kristall = new D.CylinderGeometry(0, 0.24, 0.38, 4), unten = new D.CylinderGeometry(0.24, 0, 0.3, 4); kristall.translate(0, 0.19, 0); unten.translate(0, -0.15, 0);
     const kg = D.mergeGeometries([bemalt(kristall, '#a63dff'), bemalt(unten, '#5a14e0')]); kg.computeVertexNormals();
@@ -39,7 +39,7 @@
       if (nr === 1) for (let i = 0; i < 80; i++) { const x = rnd() * w, y = rnd() * h; c.fillStyle = ['#fff', '#ffe14d', '#ff8ab8'][i % 3]; for (let a = 0; a < 5; a++) { c.beginPath(); c.arc(x + Math.cos(a * 1.257) * 3, y + Math.sin(a * 1.257) * 3, 2.3, 0, 7); c.fill(); } c.fillStyle = '#ffb01f'; c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }
       if (nr === 2) for (let i = 0; i < 60; i++) { c.fillStyle = '#ffb01f30'; c.save(); c.translate(rnd() * w, i % 2 ? 6 : h - 6); c.rotate(0.7); c.fillRect(-14, -4, 28, 8); c.restore(); }
     });
-    const bd = new D.Mesh(teil.flach, new D.MeshLambertMaterial({ map: boden })); bd.scale.set(NX, 1, NY); bd.position.set(NX / 2, 0, NY / 2); bd.receiveShadow = true; const au = new D.Mesh(teil.flach, new D.MeshLambertMaterial({ color: st.rand })); au.scale.set(150, 1, 150); au.position.set(12, -0.03, 7); g.add(bd, au);
+    const bd = new D.Mesh(teil.flach, new D.MeshLambertMaterial({ map: boden })); bd.scale.set(NX, 1, NY); bd.position.set(NX / 2, 0, NY / 2); bd.receiveShadow = true; const au = new D.Mesh(teil.flach, new D.MeshLambertMaterial({ color: st.rand })); au.scale.set(150, 1, 150); au.position.set(CX, -0.03, CZ); g.add(bd, au);
     // Wasser
     const orte = { b: [], w: [] }; rows.forEach((z, j) => [...z].forEach((q, i) => { if (orte[q]) orte[q].push([i + 0.5, j + 0.5]); }));
     if (orte.w.length) g.add(new D.Mesh(D.mergeGeometries(orte.w.map(([x, z]) => teil.flach.clone().translate(x, 0.012, z))), new D.ShaderMaterial({ uniforms: { t: uT, a: { value: farbe(st.wasser[0]) }, b: { value: farbe(st.wasser[1]) } }, vertexShader: 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 p;uniform float t;uniform vec3 a,b;void main(){vec2 q=p*3.;for(int i=0;i<3;i++)q+=.45*sin(q.yx*1.7+t*vec2(.6,.75)+float(i));float f=smoothstep(.93,.99,.5+.5*sin(q.x+q.y));gl_FragColor=vec4(mix(a,b,.4+.18*sin(q.x))+f*.3,1.);${K.ENDE}` })));
@@ -52,11 +52,11 @@
     const zahl = NX * NY, reihe = (geo, mat) => { const m = new D.InstancedMesh(geo, mat, zahl); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; };
     const mauer = reihe(teil.mauer, new D.MeshLambertMaterial({ color: st.wand })), dach = reihe(teil.dach, new D.MeshPhongMaterial({ color: st.dach, shininess: 40, specular: '#444444' })), kiste = reihe(teil.kiste, new D.MeshLambertMaterial({ map: teil.holz })), band = st.band && reihe(teil.band, new D.MeshBasicMaterial({ color: farbe(st.band, 1.7) })); if (band) band.castShadow = false;
     // Kristallmine
-    const wall = new D.Mesh(new D.TorusGeometry(0.95, 0.2, 8, 26).rotateX(Math.PI / 2), new D.MeshLambertMaterial({ color: ['#6a50e0', '#d8c0a0', '#a86a50'][nr], flatShading: true })), glut = new D.Mesh(new D.CircleGeometry(0.9, 28).rotateX(-Math.PI / 2), new D.MeshBasicMaterial({ color: '#7a2ae8' })); wall.position.set(12, 0.1, 7.5); wall.castShadow = wall.receiveShadow = true; glut.position.set(12, 0.05, 7.5); g.add(wall, glut);
+    const wall = new D.Mesh(new D.TorusGeometry(0.95, 0.2, 8, 26).rotateX(Math.PI / 2), new D.MeshLambertMaterial({ color: ['#6a50e0', '#d8c0a0', '#a86a50'][nr], flatShading: true })), glut = new D.Mesh(new D.CircleGeometry(0.9, 28).rotateX(-Math.PI / 2), new D.MeshBasicMaterial({ color: '#7a2ae8' })); wall.position.set(CX, 0.1, CZ); wall.castShadow = wall.receiveShadow = true; glut.position.set(CX, 0.05, CZ); g.add(wall, glut);
     const steine = new D.InstancedMesh(teil.kristall, teil.kristallStoff, 44); steine.castShadow = true; steine.frustumCulled = false; g.add(steine);
     // Umgebung, steht still
-    const fest = [], leucht = []; for (let q = 0; q < 170; q++) {
-      const a = rnd() * 6.283, x = 12 + Math.cos(a) * (14.4 + rnd() * 9), z = 7.5 + Math.sin(a) * (9.8 + rnd() * 8); if (Math.abs(x - 12) < 13.4 && Math.abs(z - 7.5) < 8.8 || z > 15.6) continue; const klotz = (geo, c, px, py, pz, l) => { geo.translate(px, py, pz); l.push(bemalt(geo, c)); };
+    const fest = [], leucht = []; for (let q = 0; q < 210; q++) {
+      const a = rnd() * 6.283, x = CX + Math.cos(a) * (CX + 2.4 + rnd() * 9), z = CZ + Math.sin(a) * (CZ + 2.3 + rnd() * 8); if (Math.abs(x - CX) < CX + 1.4 && Math.abs(z - CZ) < CZ + 1.3 || z > NY + 0.6) continue; const klotz = (geo, c, px, py, pz, l) => { geo.translate(px, py, pz); l.push(bemalt(geo, c)); };
       if (nr === 0) { const h = 1 + rnd() * 3.4, b = 1 + rnd(), c = farbe(['#28e7ff', '#ff3dc8', '#a56bff'][q % 3], 0.4 + rnd() * 0.9); klotz(new D.BoxGeometry(b, h, b), '#1c1444', x, h / 2, z, fest); for (let y = 0.4; y < h; y += 0.55) klotz(new D.BoxGeometry(b + 0.03, 0.1, b + 0.03), c, x, y, z, leucht); }
       if (nr === 1) { const y = 0.9 + rnd() * 1.1; klotz(new D.CylinderGeometry(0.16, 0.24, y, 6), '#7a4a28', x, y / 2, z, fest); for (let i = 0; i < 3; i++) klotz(new D.SphereGeometry(0.65 + rnd() * 0.4, 7, 5), ['#2f9a48', '#3fb556', '#258040'][i], x + (rnd() - 0.5) * 1.1, y + 0.3 + rnd() * 0.7, z + (rnd() - 0.5) * 1.1, fest); }
       if (nr === 2) { const h = 1 + rnd() * 3; if (q % 3) klotz(new D.BoxGeometry(1.2, h * 0.6, 1.2), ['#5a2f2c', '#6e3a30'][q % 2], x, h * 0.3, z, fest); else { klotz(new D.CylinderGeometry(0.4, 0.55, h + 1, 10), '#7a4a40', x, (h + 1) / 2, z, fest); klotz(new D.CylinderGeometry(0.46, 0.46, 0.25, 10), farbe('#ff8a2a', 1.2), x, h + 0.9, z, leucht); } }
@@ -131,14 +131,14 @@
     for (const b of s.b) flug(b, dt, t, o.gut); for (const n in schuesse) if (schuesse[n].da !== t) { szene.remove(schuesse[n].o); weg(schuesse[n].o); delete schuesse[n]; }
     // Kristalle: drei wachsen in der Mine, die anderen liegen herum
     let n = 0; const stein = (x, y, z, k, dreh) => { if (n > 43) return; d0.position.set(x, y, z); d0.rotation.set(0, dreh, 0); d0.scale.setScalar(k); d0.updateMatrix(); welt.steine.setMatrixAt(n++, d0.matrix); };
-    stein(12, 0.75, 7.5, 1.7, 0.4); stein(11.55, 0.45, 7.7, 1.1, 1.2); stein(12.45, 0.45, 7.65, 1.2, 2); funke(12, 0.6, 7.5, '#8a3dff', 2);
-    const jetzt = {}; for (const [id, x, z] of s.g) { const p = jetzt[id] = welt.pop[id] === undefined ? 0 : Math.min(1, welt.pop[id] + dt * 2.6), k = Math.hypot(x - 12, z - 7.5) < 4 && p < 1 ? p : 1; stein(12 + (x - 12) * k, 0.5 + Math.sin(k * 3.14) * 1.6 * (k < 1) + 0.06 * Math.sin(t / 400 + id), 7.5 + (z - 7.5) * k, 0.4 + 0.65 * p, t / 900 + id); funke(x, 0.5, z, '#8a3dff', 0.95 * p); } welt.pop = jetzt; welt.steine.count = n; welt.steine.instanceMatrix.needsUpdate = true;
+    stein(CX, 0.75, CZ, 1.7, 0.4); stein(CX - 0.45, 0.45, CZ + 0.2, 1.1, 1.2); stein(CX + 0.45, 0.45, CZ + 0.15, 1.2, 2); funke(CX, 0.6, CZ, '#8a3dff', 2);
+    const jetzt = {}; for (const [id, x, z] of s.g) { const p = jetzt[id] = welt.pop[id] === undefined ? 0 : Math.min(1, welt.pop[id] + dt * 2.6), k = Math.hypot(x - CX, z - CZ) < 4 && p < 1 ? p : 1; stein(CX + (x - CX) * k, 0.5 + Math.sin(k * 3.14) * 1.6 * (k < 1) + 0.06 * Math.sin(t / 400 + id), CZ + (z - CZ) * k, 0.4 + 0.65 * p, t / 900 + id); funke(x, 0.5, z, '#8a3dff', 0.95 * p); } welt.pop = jetzt; welt.steine.count = n; welt.steine.instanceMatrix.needsUpdate = true;
     // Heilkreise und Druckwellen
     welt.kreise = welt.kreise || []; while (welt.kreise.length < s.z.length) { const m = new D.Group(); for (const [geo, k, op, q] of [[teil.wellenring, 1, 0.8, 1], [teil.scheibe, 1, 0.2, 1 / 0.62]]) { const r = new D.Mesh(geo, new D.MeshBasicMaterial({ color: farbe('#1fe07a', k), transparent: true, opacity: op, depthWrite: false })); r.scale.setScalar(q); m.add(r); } welt.g.add(m); welt.kreise.push(m); }
     welt.kreise.forEach((m, i) => { const z = s.z[i]; m.visible = !!z; if (!z) return; m.position.set(z[0], 0.04, z[1]); m.scale.set(z[2], 1, z[2]); if (Math.random() < 0.5) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * z[2]; funke(z[0] + Math.cos(a) * r, 0.1, z[1] + Math.sin(a) * r, '#4dff9a', 0.3, 0.9, 0, 1.6, 0); } });
     wellen = wellen.filter(q => { q.t += dt / 0.4; const k = Math.min(1, q.t); q.m.scale.setScalar(q.r * (0.3 + 0.9 * Math.sqrt(k))); q.m.material.opacity = 0.9 * (1 - k); if (k < 1) return true; szene.remove(q.m); q.m.material.dispose(); return false; });
     // Kamera: ruhig, bleibt in der Arena
-    const halb = 4.3 * cam.aspect, rx = Math.max(0, 12.8 - halb), x = Math.max(12 - rx, Math.min(12 + rx, o.blick[0])), z = Math.max(5.4, Math.min(9.6, o.blick[1])); if (!kam || kam.runde !== o.runde) kam = { x, z, runde: o.runde }; const e = 1 - Math.exp(-dt * 4); kam.x += (x - kam.x) * e; kam.z += (z - kam.z) * e;
+    const halb = 4.3 * cam.aspect, rx = Math.max(0, CX + 5.5 - halb), x = Math.max(CX - rx, Math.min(CX + rx, o.blick[0])), z = Math.max(3.4, Math.min(NY - 2, o.blick[1])); if (!kam || kam.runde !== o.runde) kam = { x, z, runde: o.runde }; const e = 1 - Math.exp(-dt * 4); kam.x += (x - kam.x) * e; kam.z += (z - kam.z) * e;
     cam.position.set(kam.x, 11.4, kam.z + 10.4); cam.lookAt(kam.x, 0.2, kam.z + 0.1); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     stauben(dt, cam); K.zeig(szene, cam, dt, st.licht, st.glanz);
   }

@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const { f, turn, dir, clamp } = Kit;
-  const NX = 24, NY = 15, R = 0.38, GOAL = 10, HOLD = 12, TIME = 120, BACK = 4, MX = 12, MY = 7.5, CHARGE = 4200;
+  const NX = 30, NY = 19, R = 0.38, GOAL = 10, HOLD = 12, TIME = 120, BACK = 4, MX = NX / 2, MY = NY / 2, CHARGE = 4200;
   const GUT = '#38f08a', BOES = '#ff4058', LILA = '#b06bff', GOLD = '#ffb01f';
   /* v Tempo in Feldern je Sekunde, lade Sekunden je Schuss, weit Reichweite, tief Schaden */
   const HELD = [
@@ -11,13 +11,13 @@
     { name: 'Bombo', tip: 'Wirft über Mauern', gross: 'Riesenbombe', col: '#ff3d81', hp: 3700, v: 4.3, lade: 1.5, weit: 6.6, tief: 950, pause: 0.5 },
     { name: 'Dotti', tip: 'Schuss heilt Freunde', gross: 'Heilkreis fürs Team', col: '#ffb01f', hp: 3400, v: 4.9, lade: 1.0, weit: 7.5, tief: 820, pause: 0.4 }
   ];
-  /* Linke Hälfte, die rechte ist gespiegelt: gleiche Chancen für beide. # Wand, k Kiste, b Busch, w Wasser */
+  /* Linke obere Hälfte bis zur Mittelreihe, der Rest ist gespiegelt: gleiche Chancen für beide. # Wand, k Kiste, b Busch, w Wasser */
   const KARTEN = [
-    { name: 'Neon-Platz', tip: 'Versteck dich im Gras!', half: ['............', '..bb....##..', '..bbb...#...', '..........bb', '.##...k.....', '.#..bbb....w', '....bb......', '...k..#.....', '....bbk.....', '.#..bbb....w', '.##.........', '.........bb.', '..bbb...#...', '..bb....##..', '............'] },
-    { name: 'Dschungel', tip: 'Überall Verstecke!', half: ['bb..........', 'bbb...##..bb', 'b.....#...bb', '...bb.......', '..bbb..www..', '.......w....', '##...bb.....', '.....bb.....', '##...bb.....', '.......w....', '..bbb..www..', '...bb.......', 'b.....#...bb', 'bbb...##..bb', 'bb..........'] },
-    { name: 'Alte Fabrik', tip: 'Schieß die Kisten kaputt!', half: ['............', '..##..kk....', '..#.........', '....bb..####', '....bb......', '.k.......bb.', '.##...#.....', '......#.....', '.##...#.....', '.k.......bb.', '....bb......', '....bb..####', '..#.........', '..##..kk....', '............'] }
+    { name: 'Neon-Platz', tip: 'Versteck dich im Gras!', half: ['...............', '..bb.....##....', '..bbb....#....b', '.............bb', '.##...k........', '.#...bbb....ww.', '.....bbb..#....', '...k......#....', '....bb.........', '....bbk........'] },
+    { name: 'Dschungel', tip: 'Überall Verstecke!', half: ['bb.............', 'bbb....##....bb', 'b......#.....bb', '....bb.........', '...bbb...www...', '##.......w.....', '#....bb......bb', '.....bbb.......', '...#..b........', '...#...........'] },
+    { name: 'Alte Fabrik', tip: 'Schieß die Kisten kaputt!', half: ['...............', '..##...kk......', '..#.........###', '......bb.......', '......bb..#....', '.k........#..bb', '.##....k.......', '.......#.......', '....bb.#.......', '....bb.........'] }
   ];
-  const karte = i => KARTEN[i].half.map(z => z + [...z].reverse().join(''));
+  const karte = i => { const h = KARTEN[i].half; return [...h, ...h.slice(0, -1).reverse()].map(z => z + [...z].reverse().join('')); };
 
   const create = c => Match(c, m => {
     let men, grid, shots, gems, zones, crates, count, hold, left, spawn, nr, uid = 1, result, first = m.int(0, 2), ready;
@@ -38,7 +38,7 @@
       for (const [id, team] of list) {
         if (wahl[id] === undefined || level(id) >= 0) { let h = m.int(0, 3); while (used[team].includes(h)) h = (h + 1) % 4; if (level(id) >= 0 && !ready.has(-1)) wahl[id] = h; else if (wahl[id] === undefined) wahl[id] = h; }
         used[team].push(wahl[id]);
-        const k = used[team].length, t = men[id] = { id, team, hero: wahl[id], kr: 0, want: held[id] === undefined ? null : held[id], fire: false, tap: false, sup: false, goal: null, wait: c.rng() * 0.3, side: 1, home: free(team ? NX - 2.5 : 2.5, k === 1 ? 6.5 : 8.5) };
+        const k = used[team].length, t = men[id] = { id, team, hero: wahl[id], kr: 0, want: held[id] === undefined ? null : held[id], fire: false, tap: false, sup: false, goal: null, wait: c.rng() * 0.3, side: 1, home: free(team ? NX - 2.5 : 2.5, k === 1 ? MY - 1 : MY + 1) };
         place(t); t.safe = 0;
       }
       ready.add(-1); // Helden der Computer stehen für diese Runde fest
@@ -104,7 +104,7 @@
       if (c.rng() < 0.12) t.side = -t.side;
       const gem = gems.map(q => [q, dist(q, t) + (lv > 1 && o && dist(q, o) < 2 ? 3 : 0)]).sort((a, b) => a[1] - b[1])[0];
       if (low && d < 9 || mine && lv && t.kr > 2) { to = t.home; back = true; if (mine && !low && dist(t, t.home) < 1.5) to = null; }
-      else if (gem && gem[1] < (o && d < H.weit ? 2.5 : 14) && !(lv && enemyHolds && o)) to = gem[0];
+      else if (gem && gem[1] < (o && d < H.weit ? 2.5 : 18) && !(lv && enemyHolds && o)) to = gem[0];
       else if (o) {
         const like = t.hero ? H.weit * [0.5, 0.65, 0.75][lv] : 0.9, a = Math.atan2(o.y - t.y, o.x - t.x), see = t.hero === 2 || line(t, o, 0.1, wall);
         if (d > like || !see) to = o; else if (d < like * 0.6 && t.hero && lv) { const b = a + Math.PI + t.side * 0.5; to = { x: t.x + Math.cos(b) * 2, y: t.y + Math.sin(b) * 2 }; if (solid(tile(to.x, to.y))) to = t.home; }

@@ -11,18 +11,18 @@ for (const id of NEW) for (const n of [2, 3, 4]) test(`${id}: ${n} Zufallsspiele
   assert(Object.values(g.scores).every(s => Number.isInteger(s) && s % 10 === 0));
 });
 test('Crash: mit Schwung über Wand und Decke, ohne Schwung rollt man zurück', () => {
-  const g = make('crash'); g.start(); const s = g.spec, a = s.cars[1], b = s.cars[2]; Object.assign(b, { x: 3.2 }); Object.assign(a, { x: 5.5 });
+  const g = make('crash'); g.start(); g.spec.bahn(0); const s = g.spec, a = s.cars[1], b = s.cars[2]; Object.assign(b, { x: 3.2 }); Object.assign(a, { x: 5.5 });
   g.input(1, { d: 1 }); let top = false; for (let i = 0; i < 160 && !top; i++) { b.x = 3.2; b.v = 0; g.step(0.025); top = a.mode === 0 && a.y < 1 && a.x < 13; } assert(top, 'fährt über die Decke'); assert(Math.abs(Math.abs(a.a) - Math.PI) < 0.1);
-  const h = make('crash'); h.start(); const c = h.spec.cars[1]; Object.assign(h.spec.cars[2], { x: 3.2 }); Object.assign(c, { x: 14.3, v: 3 }); h.input(1, { d: 1 }); let min = 9; for (let i = 0; i < 60; i++) { h.step(0.025); min = Math.min(min, c.y); } assert(min > 3, 'kommt nicht bis oben: ' + min);
+  const h = make('crash'); h.start(); h.spec.bahn(0); const c = h.spec.cars[1]; Object.assign(h.spec.cars[2], { x: 3.2 }); Object.assign(c, { x: 14.3, v: 3 }); h.input(1, { d: 1 }); let min = 9; for (let i = 0; i < 60; i++) { h.step(0.025); min = Math.min(min, c.y); } assert(min > 3, 'kommt nicht bis oben: ' + min);
 });
 test('Crash: Abstürzen von der Decke, Aufschaukeln rettet, Liegenbleiben scheidet aus', () => {
-  const g = make('crash'); g.start(); const a = g.spec.cars[1]; Object.assign(a, { x: 9, y: 9.23, mode: 2, a: Math.PI, lie: 3, swing: 0, last: 0 });
+  const g = make('crash'); g.start(); g.spec.bahn(0); const a = g.spec.cars[1]; Object.assign(a, { x: 9, y: 9.23, mode: 2, a: Math.PI, lie: 3, swing: 0, last: 0 });
   for (let i = 0; i < 12 && a.mode === 2; i++) { g.input(1, { d: i % 2 ? 1 : 3 }); g.run(0.15); } assert.equal(a.mode, 1); g.input(1, { d: -1 }); g.run(1.6); assert.equal(a.mode, 0, 'steht wieder');
   Object.assign(a, { mode: 2, a: Math.PI, lie: 1, swing: 0 }); g.run(1.1); assert.equal(g.phase, 'end'); assert.equal(g.winner, 2);
-  const h = make('crash'); h.start(); const c = h.spec.cars[1]; Object.assign(c, { x: 9, y: 0.77, v: 2 }); h.run(0.1); assert.equal(c.mode, 1);
+  const h = make('crash'); h.start(); h.spec.bahn(0); const c = h.spec.cars[1]; Object.assign(c, { x: 9, y: 0.77, v: 2 }); h.run(0.1); assert.equal(c.mode, 1);
 });
 test('Crash: der Schnellere wirft den Langsameren hoch', () => {
-  const g = make('crash'); g.start(); const [a, b] = [g.spec.cars[1], g.spec.cars[2]]; Object.assign(a, { x: 7, v: 9, d: 1 }); Object.assign(b, { x: 9, v: 0 });
+  const g = make('crash'); g.start(); g.spec.bahn(0); const [a, b] = [g.spec.cars[1], g.spec.cars[2]]; Object.assign(a, { x: 7, v: 9, d: 1 }); Object.assign(b, { x: 9, v: 0 });
   g.run(0.2); assert.equal(b.mode, 1); assert.equal(a.mode, 0); assert(b.vx > 1);
 });
 test('Hockey: Gegentor kostet ein Leben, Schild hält, ohne Leben ist Schluss; Menschen sitzen links und rechts', () => {

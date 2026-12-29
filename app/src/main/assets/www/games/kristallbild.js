@@ -37,12 +37,20 @@
       if (me && me[9] & 64) { g.fillStyle = 'rgba(40,6,20,.35)'; g.fillRect(-2, -2, W + 4, H + 4); }
     }
 
+    /* Pfeil am Rand: wo die Mine liegt oder wer die Kristalle der Gegner trägt. */
+    function weiser(g, S, me, team, hin) {
+      const s = S.snap, foe = s.h[0] === 1 - team && s.p.filter(p => S.map.teams[p[0]] !== team && p[6] && p[9] & 2 && !(p[9] & 64)).sort((a, b) => b[6] - a[6])[0], z = foe ? [foe[1], foe[2]] : [NX / 2, NY / 2]; if (!me) return;
+      const W = client.W, q = hin(z[0], z[1], 0.5); if (q && q[0] > 0.3 && q[0] < W - 0.3 && q[1] > 1.4 && q[1] < H - 0.3) return;
+      const a = Math.atan2(z[1] - me[2], z[0] - me[1]), k = Math.min((W / 2 - 1.3) / Math.max(0.01, Math.abs(Math.cos(a))), 3.4 / Math.max(0.01, Math.abs(Math.sin(a)))), x = W / 2 + Math.cos(a) * k, y = H / 2 + 0.5 + Math.sin(a) * k;
+      g.fillStyle = foe ? BOES : LILA; g.beginPath(); g.arc(x, y, 0.55, 0, 7); g.fill(); g.beginPath(); for (const [d, l] of [[0, 1.05], [0.75, 0.52], [-0.75, 0.52]]) g.lineTo(x + Math.cos(a + d) * l, y + Math.sin(a + d) * l); g.fill(); g.fillStyle = '#0a0618'; g.beginPath(); g.arc(x, y, 0.45, 0, 7); g.fill(); kristall(g, x, y, 0.27, true);
+    }
+
     // ---------- Flache Ansicht ----------
     function flach(g, S, me, team, gut, sieht) {
       const s = S.snap, m = S.map, W = client.W, st = [['#2b2358', '#251e4e', '#7a63f0', '#1fae9a'], ['#5f9a34', '#558c2c', '#c49660', '#1f7a3a'], ['#5f4240', '#563a38', '#c8683e', '#8a9a30']][m.track], V = S.cam = S.cam || { x: S.blick[0], y: S.blick[1] };
       const rx = Math.max(0, NX / 2 - W / 2 + 0.5), ry = Math.max(0, NY / 2 - H / 2 + 1); V.x += (clamp(S.blick[0], NX / 2 - rx, NX / 2 + rx) - V.x) * 0.1; V.y += (clamp(S.blick[1], NY / 2 - ry, NY / 2 + ry) - V.y) * 0.1; S.view = { k: 1, x: W / 2 - V.x, y: H / 2 - V.y }; g.save(); g.translate(S.view.x, S.view.y);
       const buesche = []; m.rows.forEach((r, j) => [...r].forEach((q, i) => { g.fillStyle = q === 'w' ? '#2a7fc0' : (i + j) % 2 ? st[0] : st[1]; g.fillRect(i, j, 1.02, 1.02); if (q === '#') { kasten(g, i, j + 0.12, 1, 0.88, '#00000060'); kasten(g, i + 0.02, j - 0.08, 0.96, 0.96, st[2], 0.12); } if (q === 'k') { kasten(g, i + 0.06, j + 0.06, 0.88, 0.88, '#7a4a1c'); kasten(g, i + 0.16, j + 0.16, 0.68, 0.68, '#c98436', 0.05); } if (q === 'b') buesche.push([i, j]); }));
-      kasten(g, 11, 6.5, 2, 2, '#4a1a90', 1); for (const z of s.z) { g.globalAlpha = 0.3; g.fillStyle = GUT; g.beginPath(); g.arc(z[0], z[1], z[2], 0, 7); g.fill(); g.globalAlpha = 1; } for (const q of s.g) kristall(g, q[1], q[2], 0.32, true);
+      kasten(g, NX / 2 - 1, NY / 2 - 1, 2, 2, '#4a1a90', 1); for (const z of s.z) { g.globalAlpha = 0.3; g.fillStyle = GUT; g.beginPath(); g.arc(z[0], z[1], z[2], 0, 7); g.fill(); g.globalAlpha = 1; } for (const q of s.g) kristall(g, q[1], q[2], 0.32, true);
       for (const b of s.b) { if (b[4] > 2) { g.strokeStyle = gut(b[5]) ? GUT : BOES; g.lineWidth = 0.08; g.beginPath(); g.arc(b[6], b[7], b[4] === 4 ? 2.9 : 1.55, 0, 7); g.stroke(); g.fillStyle = '#17132f'; g.beginPath(); g.arc(b[1], b[2] - Math.sin(b[8] * 3.14) * 1.4, 0.32, 0, 7); g.fill(); } else { const l = b[4] === 2 ? 1.2 : 0.35; Looks.neon(g, ['#ffd23d', '#4dff9a', '#28e7ff'][b[4]], 0.12, () => { g.moveTo(b[1] - Math.cos(b[3]) * l, b[2] - Math.sin(b[3]) * l); g.lineTo(b[1] + Math.cos(b[3]) * l, b[2] + Math.sin(b[3]) * l); }); } }
       for (const p of s.p) if (!(p[9] & 64) && sieht(p)) { const h = HELD[p[4]]; g.fillStyle = gut(m.teams[p[0]]) ? GUT : BOES; g.beginPath(); g.arc(p[1], p[2], 0.55, 0, 7); g.fill(); g.fillStyle = '#14112b'; g.beginPath(); g.arc(p[1], p[2], 0.46, 0, 7); g.fill(); Looks.icon(g, ICON[p[4]], p[1], p[2], 0.55, h.col); g.strokeStyle = '#fff'; g.lineWidth = 0.1; g.beginPath(); g.moveTo(p[1] + Math.cos(p[3]) * 0.5, p[2] + Math.sin(p[3]) * 0.5); g.lineTo(p[1] + Math.cos(p[3]) * 0.8, p[2] + Math.sin(p[3]) * 0.8); g.stroke(); }
       g.globalAlpha = 0.6; for (const [i, j] of buesche) kasten(g, i, j, 1, 1, st[3], 0.3); g.globalAlpha = 1; g.restore(); return (x, y) => [x + S.view.x, y + S.view.y - 1.05, 9];
@@ -57,7 +65,7 @@
       onMap(S) { S.seit = performance.now(); S.zahlen = S.zahlen || []; },
       onEvent(S, e) { if (root.Kristall3D) Kristall3D.ereignis(e); if (S && S.zahlen && (e[0] === 'hit' || e[0] === 'heil')) S.zahlen.push({ x: e[1] + Math.random() * 0.6 - 0.3, y: e[2], t: performance.now(), s: e[0] === 'hit' ? String(e[4]) : '+' + e[4], c: e[0] === 'heil' ? GUT : e[3] === S.you ? '#ff8a96' : '#fff' }); },
       draw(g, S) {
-        const s = S.snap, m = S.map, W = client.W, me = s.p.find(p => p[0] === S.you), team = me ? m.teams[S.you] : 0, gut = t => t === team, sieht = p => gut(m.teams[p[0]]) || !!(p[9] & 2) || m.phase === 'end'; wahlZeigen(S); S.blick = me ? me[9] & 64 && me[10] > 1 && S.blick ? S.blick : [me[1], me[2]] : [12, 7.5]; let hin; S.raum = false;
+        const s = S.snap, m = S.map, W = client.W, me = s.p.find(p => p[0] === S.you), team = me ? m.teams[S.you] : 0, gut = t => t === team, sieht = p => gut(m.teams[p[0]]) || !!(p[9] & 2) || m.phase === 'end'; wahlZeigen(S); S.blick = me ? me[9] & 64 && me[10] > 1 && S.blick ? S.blick : [me[1], me[2]] : [NX / 2, NY / 2]; let hin; S.raum = false;
         if (voll()) {
           if (!Kristall3D.bereit()) return S.text('Arena wird aufgebaut …', W / 2, H / 2, 0.6, '#cfcaf0');
           const cv = g.canvas, cw = cv.clientWidth, ch = cv.clientHeight, u = Math.min((cw - 8) / W, (ch - 4) / H), ox = (cw - W * u) / 2, oy = (ch - H * u) / 2; S.raum = true;
@@ -66,6 +74,7 @@
         } else hin = flach(g, S, me, team, gut, sieht);
         for (const p of s.p) { if (p[9] & 64 || !sieht(p)) continue; const q = hin(p[1], p[2], 2.05); if (q) schild(g, S, p, q[0], q[1] - 0.35, gut(m.teams[p[0]])); }
         S.zahlen = (S.zahlen || []).filter(z => S.t - z.t < 700); for (const z of S.zahlen) { const k = (S.t - z.t) / 700, q = hin(z.x, z.y, 1.4 + k * 0.9); if (q) { g.globalAlpha = 1; S.text(z.s, q[0], q[1], 0.55 * (1.2 - 0.3 * k), z.c); } }
+        if (m.phase === 'play') weiser(g, S, me, team, hin);
         anzeige(g, S, me, team);
       },
       thumb(g) { g.fillStyle = '#251e4e'; g.fillRect(-20, -10, 360, 140); for (let i = 0; i < 9; i++) kasten(g, i * 40 - 20 + (i % 2) * 12, i % 3 ? 96 : -14, 36, 34, '#7a63f0', 6); kristall(g, 160, 54, 34, true); for (const [x, c, k] of [[70, GUT, 'hammer'], [250, BOES, 'fire']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 58, 26, 0, 7); g.fill(); Looks.icon(g, k, x, 58, 30, '#14112b'); } }

@@ -1,8 +1,8 @@
 {
-  "code": 20,
-  "name": "0.19",
-  "notes": "Kristall-Bande: mehr vom Spielfeld zu sehen, die Kamera hält am Rand an",
-  "size": 3469547,
-  "sha256": "c3a61dbe6a956cea917a02c4648c9a1a69fdfab6e00e9e1d11413c4a1279ee85",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/18fdb2cef2f4d54e037fdf504efc0c951e31078c/Handy-Party.apk"
+  "code": 21,
+  "name": "0.20",
+  "notes": "Kopfüber-Crash: größere Bahnen, nach dem Aufrappeln kurz geschützt",
+  "size": 3470139,
+  "sha256": "fc0f13a106746b158449c597ddc0004d545d165e3b28c281d8459a6f32c7026c",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/aba8e98c6389bbc4e26d8008743c8efbea2e72be/Handy-Party.apk"
 }

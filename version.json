@@ -1,8 +1,8 @@
 {
-  "code": 12,
-  "name": "0.11",
-  "notes": "Neues Spiel: Diebe im Museum",
-  "size": 2619853,
-  "sha256": "3c1cadb5bbd4c842ba58830d58c540242d83e660a290d91a7fb341cc835cea9d",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/033a53f167f141cc65155d5f2bcbc6f8d28d83c6/Handy-Party.apk"
+  "code": 13,
+  "name": "0.12",
+  "notes": "Diebe im Museum: größeres Museum, großer Schatz, Käfig zum Befreien",
+  "size": 2609061,
+  "sha256": "6e2e2fb4ab9113e85f071e90c8298342495f4e8ec8ccb406a7156880001858f2",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/aad2eb441d64d3e8331f8d64bdf44f1f6f31002e/Handy-Party.apk"
 }

@@ -198,24 +198,37 @@
   });
 
   const HUE = { schild: '#28e7ff', rakete: '#ff6a3d', mine: '#ff3d81', dreifach: '#c6ff3d' };
+  /* Boden aus Metallplatten und Mauern mit Vorderseite und Schatten; je Runde einmal gemalt. */
+  function halle(S) {
+    const PX = 88, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W * PX; c.height = H * PX; g.scale(PX, PX);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const q = g.createLinearGradient(x, y, x + 1, y + 1), k = (x * 7 + y * 5) % 3; q.addColorStop(0, ['#221e42', '#262148', '#1f1b3d'][k]); q.addColorStop(1, '#15122c'); g.fillStyle = q; g.fillRect(x, y, 1, 1);
+      g.fillStyle = 'rgba(170,160,255,.10)'; g.fillRect(x, y, 1, 0.02); g.fillRect(x, y, 0.02, 1); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, y + 0.98, 1, 0.02); g.fillRect(x + 0.98, y, 0.02, 1);
+      g.fillStyle = 'rgba(190,180,255,.22)'; for (const [a, b] of [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) g.fillRect(x + a - 0.015, y + b - 0.015, 0.03, 0.03);
+      if ((x * 5 + y * 3) % 11 === 0) { g.fillStyle = 'rgba(255,176,31,.13)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x + 0.2 + i * 0.16, y + 0.7); g.lineTo(x + 0.28 + i * 0.16, y + 0.7); g.lineTo(x + 0.4 + i * 0.16, y + 0.3); g.lineTo(x + 0.32 + i * 0.16, y + 0.3); g.fill(); } }
+    }
+    const wand = [...S.map.v.map(i => [i % W - T, Math.floor(i / W) - T, 2 * T, 1 + 2 * T]), ...S.map.h.map(i => [i % W - T, Math.floor(i / W) - T, 1 + 2 * T, 2 * T])], HO = 0.13;
+    g.fillStyle = 'rgba(0,0,0,.38)'; for (const w of wand) g.fillRect(w[0] + 0.1, w[1] + 0.16, w[2], w[3]);
+    g.fillStyle = '#3a2f8f'; for (const w of wand) g.fillRect(w[0], w[1] + 0.02, w[2], w[3] + HO - 0.06);
+    g.fillStyle = '#c9c0ff'; for (const w of wand) g.fillRect(w[0], w[1] - 0.05, w[2], w[3]);
+    g.fillStyle = '#7f6dff'; for (const w of wand) g.fillRect(w[0] + 0.025, w[1] - 0.025, w[2] - 0.05, w[3] - 0.05);
+    return c;
+  }
   const client = {
+    onMap(S) { if (!S.board) S.board = halle(S); },
     W, H, quer: true, delay: 60, control: 'stick', button: 'fire', edge: '#ff6a3d',
     label: (S, p) => p[6] >= 0 ? KINDS[p[6]] : null,
     draw(g, S) {
       const s = S.snap;
-      g.fillStyle = 'rgba(140,130,255,.16)';
-      for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) g.fillRect(x - 0.03, y - 0.03, 0.06, 0.06);
+      g.drawImage(S.board, 0, 0, W, H);
       for (const i of s.i) {
         const k = KINDS[i[2]], b = 0.03 * Math.sin(S.t / 180);
         Looks.halo(g, i[0], i[1], 0.6 + b, HUE[k], 0.5); Looks.icon(g, k, i[0], i[1], 0.44 + b, HUE[k]);
       }
       for (const q of s.m) { g.globalAlpha = q[2] ? 0.4 : 1; Looks.icon(g, 'mine', q[0], q[1], 0.36, '#ff3d81'); g.globalAlpha = 1; }
-      Looks.neon(g, '#7d6bff', 0.075, () => {
-        for (const i of S.map.v) { const x = i % W, y = Math.floor(i / W); g.moveTo(x, y); g.lineTo(x, y + 1); }
-        for (const i of S.map.h) { const x = i % W, y = Math.floor(i / W); g.moveTo(x, y); g.lineTo(x + 1, y); }
-      }, true);
       for (const p of s.p) {
         if (p[4] <= 0) continue;
+        g.fillStyle = 'rgba(0,0,0,.42)'; g.beginPath(); g.ellipse(p[1] + 0.05, p[2] + 0.09, 0.31, 0.26, 0, 0, 7); g.fill();
         Looks.tank(g, p[1], p[2], p[3], 0.6, S.color(p[0]));
         if (p[5]) Looks.neon(g, '#28e7ff', 0.04, () => g.arc(p[1], p[2], 0.45, 0, 7), true);
         for (let k = 0; k < HP; k++) { g.fillStyle = k < p[4] ? S.color(p[0]) : 'rgba(255,255,255,.18)'; g.fillRect(p[1] - 0.27 + k * 0.19, p[2] + 0.4, 0.15, 0.06); }

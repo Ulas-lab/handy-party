@@ -11,7 +11,7 @@
     dir: d => Number.isInteger(d) && d >= 0 && d < 32 ? d / 32 * 2 * Math.PI : null // Stickrichtung -> Winkel
   };
 
-  /* spec: {first (erster Countdown in s, z. B. zum Drehen des Handys), rounds, hold (Richtung gilt, bis sie losgelassen wird), every (s zwischen Spielständen, 0 = Spiel meldet selbst über m.dirty), setup(), sim(dt), map(), snap(), input(id,a)} */
+  /* spec: {first (erster Countdown in s, z. B. zum Drehen des Handys), rounds, hold (Richtung gilt, bis sie losgelassen wird), ghost(id,a) (Eingaben Ausgeschiedener), every (s zwischen Spielständen, 0 = Spiel meldet selbst über m.dirty), setup(), sim(dt), map(), snap(), input(id,a)} */
   root.Match = function (c, build) {
     const m = {
       ids: c.players, alive: new Set(), scores: {}, done: false, mapRev: 0, reliable: false, dirty: false,
@@ -25,14 +25,15 @@
     let sinceSnap = 0, lonely = 0;
     m.ids.forEach(id => m.scores[id] = 0);
     const spec = build(m);
-    m.reliable = !spec.every;
+    m.reliable = !spec.every; if (c.kurz && spec.rounds === 5) spec.rounds = 3; // im Party-Cup kürzer
+    let geistAt = -99; // wann zuletzt ein Mensch als Geist etwas getan hat
 
     function begin() {
       m.round++; m.phase = 'count'; m.clock = m.round === 1 && spec.first || COUNT; m.winner = null; m.time = 0;
       m.alive = new Set(m.ids); dying.clear();
       spec.setup();
       // Wer den Stick über den Rundenwechsel festhält, fährt weiter.
-      if (spec.hold) for (const id in held) spec.input(+id, { d: held[id] });
+      if (spec.hold) for (const id in held) spec.input(+id, held[id]);
       m.dirty = true; m.changed();
     }
     function bury() {
@@ -49,14 +50,15 @@
     }
     m.step = dt => {
       // Bei Funkabriss loslassen, sonst läuft die Figur von allein weiter.
-      if (spec.hold) for (const id of m.ids) if (held[id] >= 0 && c.offlineFor(id) > 0) { held[id] = -1; spec.input(id, { d: -1 }); }
+      if (spec.hold) for (const id of m.ids) if (held[id] && held[id].d >= 0 && c.offlineFor(id) > 0) { held[id] = { d: -1 }; (m.alive.has(id) || !spec.ghost ? spec.input : spec.ghost)(id, { d: -1 }); }
       lonely = m.ids.filter(id => c.offlineFor(id) === 0).length < 2 ? lonely + dt : 0;
       if (lonely > 20) { m.done = true; return; }
       sinceSnap += dt;
       if (m.phase === 'play') {
         for (const id of m.alive) if (c.offlineFor(id) > AWAY_MS) m.kill(id);
         // Sind nur noch Computergegner übrig, läuft der Rest der Runde im Zeitraffer.
-        const speed = [...m.alive].every(id => id in m.bots) ? 4 : 1;
+        // Außer ein Mensch spielt gerade als Geist mit.
+        const speed = [...m.alive].every(id => id in m.bots) && m.time - geistAt > 6 ? 4 : 1;
         for (let k = 0; k < speed && m.phase === 'play'; k++) { m.time += dt; spec.sim(dt); bury(); }
       } else if ((m.clock -= dt) <= 0) {
         if (m.phase === 'count') { m.phase = 'play'; m.changed(); }
@@ -66,8 +68,8 @@
     };
     m.input = (id, a) => {
       if (!m.ids.includes(id)) return;
-      if (spec.hold && 'd' in a) held[id] = Number.isInteger(a.d) ? a.d : -1;
-      if (!m.alive.has(id)) return;
+      if (spec.hold && 'd' in a) held[id] = { ...a, d: Number.isInteger(a.d) ? a.d : -1 };
+      if (!m.alive.has(id)) { if (spec.ghost && m.phase === 'play') { spec.ghost(id, a); geistAt = m.time; } return; }
       if (m.phase === 'play' || !a.b) spec.input(id, a); // Knopf im Countdown zählt nicht.
     };
     m.map = () => ({ ...spec.map(), phase: m.phase, round: m.round, rounds: spec.rounds, clock: m.clock, winner: m.winner, alive: [...m.alive], sums: m.scores, ids: m.ids });

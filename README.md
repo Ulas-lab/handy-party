@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.17**
+Aktuelle Version: **0.18**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -13,7 +13,16 @@ Aktuelle Version: **0.17**
 
 Nötig sind Android 7 oder neuer und die Google-Dienste. Die Handys verbinden sich direkt über Bluetooth/WLAN (Google Nearby).
 
+## Zusammen spielen
+
+- **Abstimmen:** Nach jedem Spiel tippt jeder auf „Nochmal!“ oder einen von zwei anderen Vorschlägen. Haben alle gewählt, geht es von allein weiter.
+- **Party-Cup:** 3 oder 5 Spiele, Punkte nach Platz, das Finale zählt doppelt, am Schluss gibt es eine Siegerehrung.
+
 ## Spiele
+
+### Alle zusammen
+
+- **Raumschiff-Panik** (2–8): Jeder hat andere Knöpfe, und der Befehl auf deinem Handy gehört meist zu einem anderen. Ruft euch zu, was zu drücken ist, und bringt das Schiff durch fünf Sektoren nach Hause (hochkant)
 
 ### Action
 
@@ -21,7 +30,7 @@ Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 
 - **Panzer-Duell** (2–8): Schüsse prallen ab, auch auf dich
 - **Tron-Arena** (2–8): Fahr in keine Spur
-- **Bomben-Labyrinth** (2–8): Kisten sprengen, Gegner erwischen
+- **Bomben-Labyrinth** (2–8): Kisten sprengen, Gegner erwischen; wer raus ist, wirft als Geist vom Rand schwache Bomben
 - **Kristall-Bande** (2–4): 3D-Arena, zwei gegen zwei; vier Helden mit eigenem Super, zehn Kristalle holen und zwölf Sekunden festhalten, im Gras verstecken
 - **Turbo-Karts** (2–4): 3D-Rennen mit Drift, Turbo und sechs Items auf vier Strecken
 - **Kopfüber-Crash** (2–4): Fahr über die Decke, wirf alle aufs Dach; acht Bahnen von der Achterbahn bis zum Mondkrater, jede Runde eine andere
@@ -29,7 +38,7 @@ Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Neon-Hockey** (2–4): Schütz dein Tor
 - **Sumo-Kugeln** (2–4): Rempel alle von der Plattform
 - **Robo-Rumble** (2–4): Je mehr Prozent, desto weiter fliegst du. Hau die anderen aus der Arena!
-- **Diebe im Museum** (2–4): Einer ist Wächter mit Taschenlampe, die anderen klauen im Dunkeln, schleichen lautlos (Rennen macht Schallwellen), befreien Gepackte und wagen sich an den großen Schatz
+- **Diebe im Museum** (2–4): Einer ist Wächter mit Taschenlampe, die anderen klauen im Dunkeln, schleichen lautlos (Rennen macht Schallwellen), befreien Gepackte, rütteln im Käfig am Gitter und wagen sich an den großen Schatz
 - **Lava-Flucht** (2–4): Spring nach oben, bevor die Lava kommt
 
 ### Karten, Brett und Würfel

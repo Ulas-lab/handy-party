@@ -15,7 +15,7 @@
   }
 
   // ---------- Geräusche ----------
-  const SOUNDS = { axt: [700, 160, 0.2, 'sawtooth', 0.08], zauber: [500, 1500, 0.22, 'sine', 0.12], super: [200, 1100, 0.45, 'sawtooth', 0.12], heil: [660, 1320, 0.25, 'triangle', 0.13], bruch: [260, 60, 0.25, 'square', 0.12], turbo: [180, 720, 0.35, 'sawtooth', 0.09], dreher: [900, 200, 0.45, 'triangle', 0.13], blitz: [1400, 90, 0.35, 'square', 0.1], sturz: [500, 60, 0.7, 'sine', 0.2], ziel: [523, 1046, 0.4, 'square', 0.1], schritt: [150, 70, 0.09, 'triangle', 0.4], herz: [75, 38, 0.14, 'sine', 0.5], frei: [330, 1320, 0.3, 'triangle', 0.2], boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
+  const SOUNDS = { gitter: [1250, 380, 0.3, 'square', 0.16], stiefel: [95, 45, 0.13, 'square', 0.3], neu: [660, 1320, 0.3, 'triangle', 0.16], gut: [660, 1100, 0.16, 'triangle', 0.18], schade: [300, 90, 0.4, 'sawtooth', 0.14], sirene: [520, 1040, 0.6, 'square', 0.1], tipp: [420, 520, 0.05, 'triangle', 0.16], axt: [700, 160, 0.2, 'sawtooth', 0.08], zauber: [500, 1500, 0.22, 'sine', 0.12], super: [200, 1100, 0.45, 'sawtooth', 0.12], heil: [660, 1320, 0.25, 'triangle', 0.13], bruch: [260, 60, 0.25, 'square', 0.12], turbo: [180, 720, 0.35, 'sawtooth', 0.09], dreher: [900, 200, 0.45, 'triangle', 0.13], blitz: [1400, 90, 0.35, 'square', 0.1], sturz: [500, 60, 0.7, 'sine', 0.2], ziel: [523, 1046, 0.4, 'square', 0.1], schritt: [150, 70, 0.09, 'triangle', 0.4], herz: [75, 38, 0.14, 'sine', 0.5], frei: [330, 1320, 0.3, 'triangle', 0.2], boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
   function sound(name, loud = 1) {
     try {
       const [f, to, len, type, vol] = SOUNDS[name], a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
@@ -42,6 +42,7 @@
     diebe: { bpm: 100, key: 50, scale: MOLL, prog: '0050', a: '0..2..4-..4..2-.', b: '7-..6-..4-2-0...', bass: '0.-.2.-.4.-.5.4.', k: 'x.........x.....', s: '....x.......x...', h: 'x...x...x...x.x.' },
     kart: { bpm: 160, key: 57, scale: DUR, prog: '0534', a: '4.4.7.4.2.4.0...', b: '7.9.7.4.5.4.2...', bass: '0-0.7-0-0-0.4-7-', k: 'x...x...x...x.x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xx' },
     kristall: { bpm: 138, key: 55, scale: DOR, prog: '0350', a: '0.4.7-4.2.4.0-2.', b: '7.9.b-9.7.4.2...', bass: '0.0-7.0-0.0-4.6.', k: 'x..x..x.x..x....', s: '....x.......x.x.', h: 'x.xxx.x.x.xxx.x.' },
+    schiff: { bpm: 132, key: 52, scale: DOR, prog: '0305', a: '0.4.0.7.0.4.2...', b: '7.7.9.7.4.2.4...', bass: '0-0-4-0-0-0-6-4-', k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.xxx.x.x.xx' },
     karten: { bpm: 112, key: 53, scale: DOR, prog: '0303', a: '4-.2-.0-..2.4-..', b: '7..4-.7.8-7-4...', bass: '0..0-.7-..0.4-6-', k: 'x..x....x.x.....', s: '....x.......x..x', h: 'x.xxx.xxx.xxx.xx' },
     schiffe: { bpm: 96, key: 50, scale: MOLL, prog: '0304', a: '0...2.4...4.2...', b: '7...6.4...2.4...', bass: '0.....0.4.....4.', k: 'x.......x.....x.', s: '............x...', h: 'x.....x.....x...' },
     dame: { bpm: 88, key: 57, scale: DUR, prog: '0534', a: '4.....2...0.....', b: '7...6...4...2...', bass: '0.......4.......', k: 'x.........x.....', s: '....x.......x...', h: '..x...x...x...x.' },
@@ -147,7 +148,7 @@
 
   // ---------- Ansagen zum Spielverlauf ----------
   const Ansage = {
-    start(names) { prepare(['Go!', 'Round 1', 'Game over!', ...names.flatMap(n => [n + ' wins!', n + ' loses!', n + ' is out!']), 'Final round!', 'Round 2', 'Draw!']); },
+    start(names) { prepare(['Go!', 'Round 1', 'Game over!', 'Good game, everybody!', 'What a close game!', ...names.flatMap(n => [n + ' wins!', n + ' is out!']), 'Final round!', 'Round 2', 'Draw!']); },
     /* old/m: voriger und neuer Spielstand (map), name: id -> Name. */
     map(old, m, name) {
       if (!old || old.phase !== m.phase || old.round !== m.round) {
@@ -158,11 +159,12 @@
       }
       if (old && old.round === m.round && m.phase === 'play') for (const id of old.alive) if (!m.alive.includes(id)) say(name(id) + ' is out!');
     },
-    result(rows) {
-      const top = rows.filter(r => r.pts === rows[0].pts), low = rows[rows.length - 1];
-      say('Game over!', true);
+    cup(name) { say(name ? name + ' wins the party cup!' : 'Draw!', true); },
+    result(rows, team) {
+      const top = rows.filter(r => r.pts === rows[0].pts), next = rows.find(r => r.pts < rows[0].pts);
+      say('Game over!', true); if (team) return say('Good game, everybody!');
       if (top.length === 1) say(top[0].name + ' wins!'); else say('Draw!');
-      if (top.length < rows.length) say(low.name + ' loses!');
+      say(next && rows[0].pts - next.pts <= 20 ? 'What a close game!' : 'Good game, everybody!'); // Lob für alle statt Spott für den Letzten
     }
   };
 

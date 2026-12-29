@@ -46,13 +46,13 @@
   /* Im Actionspiel nicht nebenher nach neuen Handys funken, das bremst. Fehlt jemand, ist der Raum sofort wieder zu finden. */
   function radio() {
     if (!host || host.solo || online || !room) return;
-    const want = !!(room.game && !Games[room.game].client.tisch && room.players.every(p => p.online));
+    const want = !!(room.game && !Games[room.game].client.tisch && !Games[room.game].client.geduldig && room.players.every(p => p.online));
     if (want !== quiet) { quiet = want; if (quiet) Native.quiet(); else Native.reopen(hostName); }
   }
   function reset(msg) {
     clearTimeout(retry); clearInterval(tickTimer); clearInterval(pinger);
     net.stop(); net = Native; online = false; code = ''; messer = null;
-    if (arena) arena.destroy();
+    if (arena) arena.destroy(); ergebnisWeg();
     host = room = arena = result = hostEp = target = null; arenaNo = -1; requests = []; found.clear(); lost = false; tries = 0;
     mode = 'home'; error = msg || ''; Klang.music(null); render();
   }
@@ -62,7 +62,7 @@
     host = new Room.Host({
       name: myName(), games: Games,
       send: (ep, m, skip) => ep === Room.ME ? setTimeout(() => host && receive(m), 0) : net.send(ep, JSON.stringify(m), skip),
-      onRequests: r => { if (r.length > requests.length) playSound('pick'); requests = r; if (!arena) render(); else ask(); },
+      onRequests: r => { if (r.length > requests.length) playSound('pick'); requests = r; if (!arena) render(); if (arena || ergebnis) ask(); },
       drop: ep => net.disconnect(ep)
     });
     mode = 'room';
@@ -142,13 +142,14 @@
       if (m.game) {
         if (arenaNo !== m.no || !arena) {
           if (arena) arena.destroy();
-          result = null; arenaNo = m.no; newSteer(); Looks.Backdrop.stop();
+          result = null; ergebnisWeg(); arenaNo = m.no; newSteer(); if (host) store.set('zuletzt', [m.game, ...recent().filter(q => q !== m.game)].slice(0, 5).join(',')); Looks.Backdrop.stop();
           klang(); Klang.music(m.game); Klang.Ansage.start(m.players.filter(p => p.online).map(p => p.name));
-          arena = new (Games[m.game].client.tisch ? Tisch : Arena)(app, Games[m.game], { room, act, onQuit: askLeave });
+          arena = new (Games[m.game].client.view || (Games[m.game].client.tisch ? Tisch : Arena))(app, Games[m.game], { room, act, onQuit: askLeave });
         } else arena.setRoom(m);
       } else { if (arena) { arena.destroy(); arena = null; } klang(); Klang.music('menu'); render(); }
     }
-    else if (m.t === 'result') { if (m.rows.length) { result = m; Klang.Ansage.result(m.rows); } render(); }
+    else if (m.t === 'result') { if (m.rows.length) { result = m; if (m.cup && m.cup.finale) { const s = m.cup.stand; Klang.Ansage.cup(s[1] && s[1].pts === s[0].pts ? '' : s[0].name); playSound('ziel'); } else Klang.Ansage.result(m.rows, !!m.fazit); } render(); }
+    else if (m.t === 'wahl') { if (room) { room.wahl = m.wahl; zeigErgebnis(); } }
     else if (!arena || m.no !== arenaNo) return;
     else if (m.t === 'map') arena.onMap(m.m);
     else if (m.t === 's') arena.onSnap(m.s);
@@ -203,18 +204,52 @@
     ['kampf', 'Kampf', 'fire', 'Schießen, schleichen, rempeln', ['kristall', 'diebe', 'rumble', 'tanks', 'bombs', 'jagd', 'sumo']],
     ['tempo', 'Tempo', 'tempo', 'Fahren, flitzen, springen', ['kart', 'crash', 'tron', 'hockey', 'lava']],
     ['brett', 'Brett', 'krone', 'Brettspiele zum Überlegen', ['schach', 'muehle', 'dame', 'vier', 'schiffe']],
+    ['team', 'Team', 'hand', 'Alle zusammen gegen das Chaos', ['schiff']],
     ['karten', 'Karten', 'karten', 'Karten, Würfel und Raten', ['karten', 'wuerfel', 'rauswurf', 'galgen']]
   ];
   const recent = () => (store.get('zuletzt') || '').split(',').filter(id => Games[id]);
   /* Vor einem Actionspiel warnen, wenn das Internet eines Mitspielers zu langsam ist; Brettspiele gehen immer. */
   function play(id) {
-    const slow = online && !Games[id].client.tisch ? room.players.filter(p => p.online && p.net && p.net.level === 2) : [];
+    const slow = online && !Games[id].client.tisch && !Games[id].client.geduldig ? room.players.filter(p => p.online && p.net && p.net.level === 2) : [];
     if (!slow.length) return begin(id);
     const o = over(el('h2', null, 'Internet zu langsam für ' + Games[id].name), el('div', { className: 'card' }, slow.map(p => el('div', { className: 'row' }, dot(p.color), el('b', null, p.name), el('span', { className: 'netz n2' }, p.net.ms + ' ms')))),
       el('div', { className: 'note' }, 'Actionspiele brauchen höchstens etwa 300 ms, sonst ruckelt es und die Steuerung hängt nach. Brett- und Kartenspiele gehen trotzdem gut.'),
       btn('Anderes Spiel', () => o.remove()), btn('Trotzdem starten', () => { o.remove(); begin(id); }, 'plain'));
   }
-  function begin(id) { if (host.start(id)) store.set('zuletzt', [id, ...recent().filter(q => q !== id)].slice(0, 5).join(',')); }
+  function begin(id) { host.start(id); }
+
+  // ---------- Party-Cup, Ergebnis und Abstimmung ----------
+  let ergebnis = null; // {key, box, karten}: liegt über der Seite und bleibt stehen, wenn sie neu gezeichnet wird
+  const ergebnisWeg = () => { if (ergebnis) ergebnis.box.remove(); ergebnis = null; };
+  function cupCard() {
+    const alles = store.get('cupAlles') === '1', wahl = (t, a) => btn(t, () => { store.set('cupAlles', a ? '1' : '0'); render(); }, 'small' + (alles === a ? '' : ' plain'));
+    return el('div', { className: 'card cup' }, el('div', { className: 'row' }, el('b', null, Looks.svg('pokal'), 'Party-Cup')), el('div', { className: 'note' }, 'Mehrere Spiele, ein Sieger. Ihr stimmt jedes Mal ab, das letzte Spiel zählt doppelt.'),
+      el('div', { className: 'row levels' }, wahl('Nur Action', false), wahl('Alles gemischt', true)), el('div', { className: 'row levels' }, [3, 5].map(n => btn(n + ' Spiele', () => host.startCup(n, alles), 'small pink'))));
+  }
+  function podest(stand) {
+    const top = stand.slice(0, 3), stufe = p => stand.findIndex(q => q.pts === p.pts); // Gleichstand teilt sich die Höhe
+    return el('div', { className: 'podest' }, [1, 0, 2].filter(i => top[i]).map(i => { const p = top[i], s = stufe(p); return el('div', { style: '--g:' + COLORS[p.color % 8] }, s === 0 && Looks.svg('krone', 'ico krone'), Looks.svg('robot', 'ico figur'), el('b', null, p.name), el('i', { className: 'h' + s }, s + 1 + '.', el('small', null, p.pts + ' Punkte'))); }));
+  }
+  const konfetti = () => el('div', { className: 'konfetti' }, Array.from({ length: 26 }, (_, i) => el('i', { style: `left:${(i * 37) % 100}%;background:${COLORS[i % 8]};animation-delay:${(i * 0.37) % 2.4}s;animation-duration:${2.6 + (i % 5) * 0.4}s` })));
+  const rang = (p, i, punkte, lob, cup) => el('div', { className: 'row' }, el('span', { className: 'pts' }, i + '.'), dot(p.color), el('b', null, p.name, lob && el('small', null, lob)), el('span', { className: 'pts' }, punkte), cup && el('span', { className: 'pts gesamt' }, Looks.svg('pokal'), cup.pts));
+  function zeigErgebnis() {
+    const w = room && !room.game && room.wahl, r = result, cup = r && r.cup || null;
+    if (mode !== 'room' || arena || !w && !r) return ergebnisWeg();
+    const key = JSON.stringify([w && w.opts, r && [r.game, r.rows, cup && cup.k], room.cup && room.cup.k]);
+    if (!ergebnis || ergebnis.key !== key) {
+      ergebnisWeg(); const finale = cup && cup.finale, weiter = () => { result = null; if (host && room.wahl) host.keineWahl(); else if (!room.wahl) ergebnisWeg(); };
+      const kopf = finale ? [konfetti(), el('h1', null, cup.stand[1] && cup.stand[1].pts === cup.stand[0].pts ? 'Gleichstand im Cup!' : cup.stand[0].name + ' holt den Cup!'), podest(cup.stand), cup.stand.length > 3 && el('div', { className: 'card' }, cup.stand.slice(3).map(p => rang(p, cup.stand.findIndex(q => q.pts === p.pts) + 1, p.pts)))]
+        : r && r.fazit ? [Looks.svg('schiff', 'ico cup'), el('h1', null, r.fazit.titel), el('div', { className: 'sub' }, r.fazit.text)]
+        : r && [el('h1', null, r.rows[0].pts > (r.rows[1] ? r.rows[1].pts : -1) ? r.rows[0].name + ' gewinnt!' : 'Gleichstand!'), el('div', { className: 'sub' }, Games[r.game].name), el('div', { className: 'card' }, r.rows.map(p => rang(p, p.platz, '+' + p.plus, p.lob, cup && cup.stand.find(q => q.id === p.id))))];
+      const c = room.cup, karten = w ? w.opts.map((id, i) => el('button', { className: 'game wahlkarte', onclick: () => { playSound('pick'); toHost({ t: 'wahl', i }); } }, Looks.thumb(id), el('div', null, r && !c && id === r.game && el('small', { className: 'nochmal' }, 'Nochmal!'), el('span', null, Games[id].name)), el('em'))) : [];
+      const los = host && w && btn('Jetzt starten', () => host.zaehle(true), 'small'), box = el('div', { className: 'over ergebnis' }, el('div', null, kopf,
+        w && el('h2', null, c ? (c.k + 1 === c.n ? 'Finale, zählt doppelt! Was spielen wir?' : 'Cup, Spiel ' + (c.k + 1) + ' von ' + c.n + ': Tippt eins an') : 'Was jetzt? Tippt eins an'), karten,
+        w ? (host ? el('div', { className: 'row levels' }, los, btn(c ? 'Cup beenden' : 'Andere Spiele', weiter, 'plain small')) : el('div', { className: 'note' }, 'Los geht’s, wenn alle gewählt haben.')) : btn('Weiter', weiter)));
+      document.body.append(box); ergebnis = { key, box, karten, los };
+    }
+    if (w) ergebnis.karten.forEach((k, i) => { k.classList.toggle('mein', w.votes[room.you] === i); k.classList.toggle('sieg', w.sieg === i); k.classList.toggle('weg', w.sieg >= 0 && w.sieg !== i); k.lastChild.replaceChildren(...room.players.filter(p => w.votes[p.id] === i).map(p => dot(p.color))); });
+    if (ergebnis.los) ergebnis.los.disabled = !w || w.sieg >= 0 || !Object.keys(w.votes).length;
+  }
   const gameCard = id => { const g = Games[id]; return el('button', { className: 'game', disabled: !host.fits(g), onclick: () => play(id) }, Looks.thumb(id), el('div', null, el('span', null, g.name), el('small', null, g.info), el('small', { className: 'seats' }, '2 bis ' + (g.max || Room.MAX_PLAYERS) + ' Spieler, Handy ' + (g.client.quer ? 'quer' : 'hoch')))); };
   const thinkRow = () => el('div', { className: 'row zeit' }, el('span', { className: 'note' }, 'Bedenkzeit'), [[0, 'Ohne Limit'], [60, '60 Sek.']].map(([sec, t]) => el('button', { className: 'small' + (host.think === sec ? '' : ' plain'), onclick: e => { host.think = sec; store.set('think', sec); e.target.closest('.zeit').replaceWith(thinkRow()); } }, t)));
   function gameList() {
@@ -252,17 +287,12 @@
       page(el('h1', null, host && host.solo ? 'Alleine zocken' : 'Die Runde'), online && host && el('div', { className: 'card einladung' }, code ? [el('div', { className: 'note' }, 'Raumcode'), el('b', { className: 'code' }, NetzCode.showCode(code)), btn('Einladung schicken', () => Native.share('Spiel mit mir Handy-Party! Tippe hier drauf: ' + NetzCode.link(code)), 'small'), el('div', { className: 'note' }, 'Komm nach dem Verschicken gleich hierher zurück: Nur wenn die App offen ist, können deine Freunde rein.')] : [el('div', { className: 'spin' }), el('div', { className: 'note' }, 'Raum wird im Internet geöffnet …')]), host && reqCards(),
         el('div', { className: 'card' }, [...room.players].sort((a, b) => b.score - a.score).map(p => el('div', { className: 'row' + (p.online ? '' : ' off') }, dot(p.color), el('b', null, p.name + (p.id === room.you ? ' (du)' : '')), p.host && !(host && host.solo) && el('span', { className: 'note' }, 'Gastgeber'), p.bot && el('span', { className: 'note' }, 'Computer'), !p.online && el('span', { className: 'note' }, 'weg'), p.net && el('span', { className: 'netz n' + p.net.level }, ['Internet gut', 'Internet mittel', 'Internet langsam'][p.net.level] + ' · ' + p.net.ms + ' ms'), el('span', { className: 'pts' }, p.score)))),
         host && botCard(),
-        host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'), gameList())
+        host ? el('div', null, el('h2', { style: 'margin-bottom:9px' }, on < 2 ? (host.solo ? 'Füge einen Computergegner hinzu' : 'Warte auf Mitspieler …') : 'Was spielen wir?'), on > 1 && cupCard(), gameList())
           : el('div', { className: 'sub' }, 'Der Gastgeber sucht das nächste Spiel aus.'),
         klangRow(), Klang.failed && el('div', { className: 'note' }, 'Dieses Handy hat keine Sprachausgabe. Installiere „Sprachdienste von Google“, dann spricht der Roboter.'),
         el('div', { className: 'grow' }), btn('Raum verlassen', askLeave, 'plain'));
-      if (result) {
-        const r = result;
-        over(Looks.svg('pokal', 'ico cup'), el('h1', null, r.rows[0].pts > (r.rows[1] ? r.rows[1].pts : -1) ? r.rows[0].name + ' gewinnt!' : 'Gleichstand!'), el('div', { className: 'sub' }, Games[r.game].name),
-          el('div', { className: 'card' }, r.rows.map((p, i) => el('div', { className: 'row' }, el('span', { className: 'pts' }, i + 1 + '.'), dot(p.color), el('b', null, p.name), el('span', { className: 'pts' }, '+' + p.pts)))),
-          btn('Weiter', () => { result = null; render(); }));
-      }
     }
+    zeigErgebnis();
     if (lost) showLost();
   }
   render(); firstCheck(); invited(Native.invite());

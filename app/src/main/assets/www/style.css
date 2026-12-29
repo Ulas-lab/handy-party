@@ -259,3 +259,40 @@ button.pink{background:var(--pink);color:#fff}
 .held b{color:var(--h)}.held span,.held small{font-size:13px;font-weight:700;line-height:1.2}.held small{color:#ffcf6a}
 .heldenwahl .team{display:flex;gap:10px;justify-content:center;align-items:center;font-weight:800;font-size:15px;min-height:24px}
 @media(max-height:420px){.heldenwahl{gap:4px;padding:2px 12px 6px}.heldenwahl .kopf{font-size:18px}.held{padding-bottom:6px;font-size:18px}.held span,.held small{font-size:12px}}
+/* Ergebnis, Abstimmung, Party-Cup */
+.over.ergebnis{z-index:4;overflow:auto;padding:16px 18px;background:#07060ff2}.ergebnis h1{font-size:34px}.ergebnis>div{gap:11px;position:relative}
+.ergebnis .row b small{display:block;font-weight:600;font-size:13px;color:var(--cyan);white-space:normal;line-height:1.2}
+.wahlkarte{height:84px;margin:0;flex:none}.wahlkarte div{padding-right:38%}.wahlkarte span{font-size:20px}
+.wahlkarte em{position:absolute;right:16px;top:10px;display:flex;gap:7px}.wahlkarte em .dot{width:20px;height:20px;border:2px solid #fff}
+.wahlkarte::after{content:"";position:absolute;inset:0;pointer-events:none}.wahlkarte.mein::after{box-shadow:inset 0 0 0 4px #fff}.wahlkarte.sieg::after{box-shadow:inset 0 0 0 6px var(--lime)}.wahlkarte.weg{opacity:.3}
+.game small.nochmal{color:var(--lime);font-weight:900;font-style:italic;font-size:17px}
+.card.cup{border-left:4px solid var(--pink);margin-bottom:11px;display:grid;gap:4px}
+.podest{display:flex;align-items:flex-end;justify-content:center;gap:8px;min-height:250px}.podest>div{flex:1 1 0;min-width:0;max-width:120px;display:grid;justify-items:center;gap:4px;color:var(--g)}
+.podest .figur{font-size:58px;filter:drop-shadow(0 0 10px var(--g))}.podest .krone{font-size:32px;color:#ffd23d}.podest b{color:var(--text);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podest>div>i{width:100%;display:grid;align-content:start;padding-top:8px;background:linear-gradient(var(--g),#1d1840);color:var(--ink);font-weight:900;font-size:28px;line-height:1.1;animation:hoch .7s both}.podest i small{font-size:13px;font-style:normal}
+.podest .h0{height:120px}.podest .h1{height:84px}.podest .h2{height:58px}
+@keyframes hoch{from{height:0}}
+.konfetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}.konfetti i{position:absolute;top:-20px;width:9px;height:15px;animation:falle 3s linear infinite}@keyframes falle{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.konfetti{display:none}.podest i{animation:none!important}}
+.tabs button{font-size:13px;letter-spacing:-.2px}
+/* Raumschiff-Panik */
+#schiff{height:100%;display:flex;flex-direction:column;gap:8px;touch-action:none;position:relative;background:radial-gradient(1px 1px at 20% 12%,#fff,#0000),radial-gradient(2px 2px at 70% 8%,#cfe8ff,#0000),radial-gradient(1px 1px at 45% 22%,#fff,#0000),radial-gradient(2px 2px at 88% 26%,#fff,#0000),radial-gradient(1px 1px at 8% 30%,#fff,#0000),linear-gradient(#0a1740,#2a0e44 45%,#0b0820)}
+.flug{flex:none;height:46px;margin:0 14px;position:relative;border-bottom:3px dashed #ffffff40}.flug i{position:absolute;bottom:2px;font-size:44px;color:#e9fbff;filter:drop-shadow(0 0 8px var(--cyan));transition:left .5s}.flug b{position:absolute;right:0;bottom:2px;font-size:32px;line-height:1.1}
+.huelle{flex:none;display:flex;gap:4px;margin:0 14px}.huelle i{flex:1;height:12px;background:#3a1430;transform:skewX(-16deg)}.huelle i.da{background:var(--lime)}.huelle.not i.da{background:#ff4d5e}
+.auftrag{flex:none;margin:0 12px;padding:8px 14px 12px;min-height:124px;background:#07060fd9;border:3px solid var(--cyan);border-radius:16px;text-align:center;display:grid;align-content:center;gap:4px}
+.auftrag small{color:var(--dim);font-weight:700}.auftrag div{display:flex;align-items:center;justify-content:center;gap:12px}.auftrag span{font-size:46px;line-height:1.1}.auftrag b{font-size:clamp(20px,6.6vw,30px);font-weight:900;font-style:italic;line-height:1.1}
+#schiff u{display:block;height:12px;border-radius:6px;background:#2a2450;overflow:hidden}#schiff u i{display:block;height:100%;background:var(--cyan)}.auftrag.eilig{border-color:#ff4d5e}#schiff .auftrag.eilig u i{background:#ff4d5e}
+.rufe{flex:none;display:grid;gap:5px;margin:0 12px}.rufe:empty{display:none}.rufe div{background:#1d1840;border-left:6px solid var(--g);border-radius:4px 12px 12px 4px;padding:5px 10px;font-size:17px;line-height:1.25;opacity:.55}.rufe .mein{opacity:1;background:#3a2f7a}.rufe small{color:var(--dim)}
+.pult{flex:1;min-height:0;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:9px;padding:0 12px 14px}
+.teil{position:relative;min-height:0;min-width:0;background:#1a1640;border:3px solid #4a4190;border-radius:14px;padding:6px 8px 9px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.teil header{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:900;font-size:clamp(14px,4.4vw,19px);white-space:nowrap}.teil header span{font-size:30px;line-height:1.15}
+.teil>div:not(.schleim){flex:1;min-height:0;display:grid;gap:6px}.wahl3{grid-template-columns:repeat(3,1fr)}.wahl4{grid-template-columns:1fr 1fr}
+.teil button{clip-path:none;border-radius:11px;min-height:0;min-width:0;padding:0;background:#352c6b;color:#fff;font-size:22px;border:3px solid #0000}.teil.k button{background:#ff3d81;box-shadow:inset 0 -7px #0004}.teil.s button.ein{background:var(--lime);color:var(--ink)}.teil.r button.ein{background:var(--cyan);color:var(--ink)}
+.teil.f button{opacity:.38}.teil.f button.ein{opacity:1;border-color:#fff}.teil button.an{filter:brightness(1.5);transform:scale(.95)}
+.schleim{display:none;position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,#9dff4a,#3f9a12);color:#0c2a00;place-items:center;text-align:center;padding:8px}.teil.voll .schleim{display:grid}.teil.voll{border-color:#9dff4a}
+.deckel{display:none;position:absolute;inset:50px 0 0;z-index:3;background:#07060fe8;text-align:center;padding:20px;flex-direction:column;align-items:center;justify-content:center;gap:16px}.deckel.da{display:flex}.deckel p{font-size:20px;font-weight:700;max-width:340px}.deckel .zahl{font-size:80px;font-weight:900;font-style:italic;line-height:1;color:var(--cyan)}.deckel h1{font-size:38px}
+.deckel.alarm{background:#4a0c1ef2}.deckel button{width:min(72vw,280px);height:min(72vw,280px);max-height:40vh;clip-path:none;border-radius:32px;background:#ff4d5e;color:#fff;font-size:26px;display:grid;place-content:center}.deckel button span{font-size:70px;line-height:1.2}.deckel u{width:min(80vw,320px)}#schiff .deckel u i{background:#ffb01f}
+.haende{display:flex;gap:10px}.haende i{width:28px;height:28px;border-radius:50%;border:4px solid var(--g);opacity:.45}.haende i.da{background:var(--g);opacity:1}
+#schiff::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4}#schiff.ok::after{box-shadow:inset 0 0 50px 12px var(--lime);animation:auf .45s}#schiff.au::after{background:#ff2d4a66;animation:auf .5s}@keyframes auf{from{opacity:1}to{opacity:0}}
+.pts.gesamt{display:flex;align-items:center;gap:5px;min-width:52px;justify-content:flex-end;color:#ffd23d}.pts.gesamt .ico{font-size:17px}
+@media(max-height:700px){#schiff{gap:6px}.flug{height:34px}.flug i{font-size:32px}.flug b{font-size:24px}.auftrag{min-height:98px;padding:5px 12px 9px}.auftrag span{font-size:36px}.teil header span{font-size:23px}.wahl4{grid-template-columns:repeat(4,1fr)}.rufe div{font-size:15px;padding:3px 9px}.pult{padding-bottom:10px}}

@@ -4,10 +4,15 @@
 
   const sound = name => root.playSound(name);
 
+  // Auflösung je Sparstufe. Ruckelt ein Handy, wird das Bild etwas gröber statt langsam; gemerkt bis zum nächsten Spiel.
+  const FEIN = [1, 1, 1.5, 2];
+  const merke = n => { try { localStorage.setItem('stufe2d', n); } catch (e) { /* Dann eben nächstes Mal neu messen. */ } };
+
   class Arena {
     constructor(el, def, o) {
       this.cl = def.client; this.o = o; this.room = o.room;
-      this.snaps = []; this.sparks = []; this.rings = []; this.shake = 0; this.S = null; this.lastBeep = null;
+      this.snaps = []; this.sparks = []; this.rings = []; this.blitze = []; this.kx = this.ky = 0;
+      let alt = 3; try { alt = +(localStorage.getItem('stufe2d') || 3); } catch (e) { /* volle Stufe */ } this.spar(Math.min(3, (alt >= 0 ? alt : 3) + 1)); this.mess = { n: -40, sum: 0, vor: 0, fest: false }; this.S = null; this.lastBeep = null;
       el.innerHTML = '<div id="play"><div id="bar"><div class="chips"></div><button class="plain" aria-label="Beenden"></button></div><div id="stage"><canvas></canvas></div><div id="pads"><div id="fire"><u></u><span></span></div></div></div>';
       this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); this.el.classList.toggle('voll', !!this.cl.full); Native.landscape(!!this.cl.quer); Native.action(true);
       this.canvas = el.querySelector('canvas'); this.g = this.canvas.getContext('2d');
@@ -27,7 +32,15 @@
       const frame = () => { if (this.dead) return; this.raf = requestAnimationFrame(frame); this.draw(); };
       frame();
     }
-    destroy() { this.dead = true; if (this.cl.stop) this.cl.stop(); Native.action(false); Native.landscape(false); cancelAnimationFrame(this.raf); }
+    spar(n) { this.stufe = Looks.spar = n; }
+    /* Schnitt über 45 Bilder: zu langsam -> eine Stufe sparsamer. Hilft das nicht, bremst etwas anderes, dann zurück. */
+    messen(ms) {
+      const q = this.mess; if (ms > 250 || q.fest || this.S.raum || ++q.n <= 0) return; q.sum += ms; if (q.n < 45) return;
+      const mittel = q.sum / q.n; q.n = -12; q.sum = 0;
+      if (q.vor && mittel > q.vor * 0.92 && mittel < 37) { this.spar(Math.min(3, this.stufe + 1)); q.fest = true; q.vor = 0; } else if (mittel > 21.5 && this.stufe > 0) { q.vor = mittel; this.spar(this.stufe - 1); } else { q.vor = 0; return; }
+      merke(this.stufe);
+    }
+    destroy() { this.dead = true; Looks.spar = 3; if (this.cl.stop) this.cl.stop(); Native.action(false); Native.landscape(false); cancelAnimationFrame(this.raf); }
     setIcon(name) { if (this.iconName !== name) { this.iconName = name; this.fire.lastChild.replaceChildren(Looks.svg(name)); } }
     /* Laufzeit bis zum Gastgeber und zurück; nur beim Mitspieler. */
     funk(ms, netz) { if (!this.funkEl) { this.funkEl = document.createElement('div'); this.funkEl.id = 'funk'; this.chips.after(this.funkEl); } this.funkEl.className = ms > 300 ? 'schlecht' : ms > 150 ? 'lahm' : ''; this.funkEl.textContent = (netz ? ms > 300 ? 'Internet zu langsam: ' : 'Internet ' : 'Funk ') + Math.round(ms) + ' ms'; }
@@ -53,15 +66,20 @@
     }
     onEvent(e) {
       const [k, x, y, size, id] = e;
-      sound(k); if (this.cl.onEvent) this.cl.onEvent(this.S, e);
+      if (!(this.cl.still && this.cl.still.includes(k))) sound(k); if (this.cl.onEvent) this.cl.onEvent(this.S, e);
       if (k === 'boom') {
         const col = id ? this.color(id) : '#ffb01f';
-        for (let i = 0; i < 26; i++) { const a = Math.random() * 7, v = Math.random() * size * 3.4; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: size * 0.13, t: 0.55, col }); }
+        for (let i = 0; i < 26; i++) { const a = Math.random() * 7, v = (0.25 + Math.random()) * size * 3.4; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: size * 0.11, t: 0.55, col: i % 4 ? col : '#fff' }); }
         this.rings.push({ x, y, r: size, t: 0, col });
-        this.shake = Math.max(this.shake, id ? 9 : 4);
+        this.blitze.push({ x, y, r: size, t: 0 }); this.stoss(x, y, id ? 9 : 4);
         if (id === this.room.you) Native.vibrate(200);
-      } else if (k === 'hit' && size === this.room.you) { Native.vibrate(60); this.shake = 6; }
+      } else if (k === 'hit') {
+        const s = this.cl.H * 0.035; for (let i = 0; i < 9; i++) { const a = Math.random() * 7, v = (0.5 + Math.random()) * s * 9; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: s * 0.18, t: 0.28, col: i % 3 ? this.color(size) : '#fff' }); }
+        this.blitze.push({ x, y, r: s * 1.6, t: 0.25 }); if (size === this.room.you) { Native.vibrate(60); this.stoss(x, y, 6); }
+      }
     }
+    /* Ein einziger Ruck weg vom Treffer, der sanft zurückgleitet: kein Zittern, das schwindelig macht. */
+    stoss(x, y, n) { const V = this.S && this.S.view, X = V ? V.x + x * V.k : x, Y = V ? V.y + y * V.k : y, dx = this.cl.W / 2 - X, dy = this.cl.H / 2 - Y, d = Math.hypot(dx, dy) || 1, s = this.S && this.S.up < 0 ? -1 : 1; this.kx = dx / d * n * s; this.ky = (dx || dy ? dy / d : 1) * n * s; }
     bar() {
       if (!this.S) return;
       const m = this.S.map;
@@ -170,16 +188,16 @@
       return s;
     }
     draw() {
-      const cv = this.canvas, g = this.g, dpr = Math.min(2, devicePixelRatio || 1), cw = cv.clientWidth, ch = cv.clientHeight;
+      const cv = this.canvas, g = this.g, dpr = Math.min(FEIN[this.stufe], devicePixelRatio || 1), cw = cv.clientWidth, ch = cv.clientHeight;
       if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
       // In echten Pixeln löschen: sonst sammelt sich in einer angeschnittenen Randreihe das Leuchten an.
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const S = this.S, now = performance.now(), dt = Math.min(0.05, (now - (this.prev || now)) / 1000); this.prev = now;
-      if (!S) return;
+      const S = this.S, now = performance.now(), dt = Math.min(0.05, (now - (this.prev || now)) / 1000), roh = now - (this.prev || now); this.prev = now;
+      if (!S) return; this.messen(roh);
       if (this.cl.full) this.cl.W = Math.max(14, (cw - 8) / (ch - 4) * this.cl.H); // Bild füllt den ganzen Schirm
       const { W, H } = this.cl, u = Math.min((cw - 8) / W, (ch - 4) / H), m = S.map;
-      this.shake *= 0.86;
-      const ox = (cw - W * u) / 2 + (Math.random() - 0.5) * this.shake, oy = (ch - H * u) / 2 + (Math.random() - 0.5) * this.shake;
+      const weich = Math.exp(-dt * 11); this.kx *= weich; this.ky *= weich;
+      const ox = (cw - W * u) / 2 + this.kx, oy = (ch - H * u) / 2 + this.ky;
       S.t = now; S.you = this.room.you; S.name = id => { const p = this.player(id); return p ? p.name.slice(0, 8) : ''; }; S.up = this.flipped() ? -1 : 1;
       S.text = (s, x, y, size, col) => { g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = `italic 900 ${Math.max(6, size * u)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col || '#fff'; if (S.up < 0) { x = W - x; y = H - y; } g.fillText(s, ox + x * u, oy + y * u); g.restore(); };
       S.tag = (id, x, y) => {
@@ -204,13 +222,18 @@
         }
       }
       // Druckwellen; S.view = Kamera des Spiels, falls es eine hat
-      if (S.raum) this.rings = [], this.sparks = []; // Die 3D-Ansicht hat eigene Funken
+      if (S.raum) this.rings = [], this.sparks = [], this.blitze = []; // Die 3D-Ansicht hat eigene Funken
       const V = S.view; g.save(); if (V) { g.translate(V.x, V.y); g.scale(V.k, V.k); }
+      this.blitze = this.blitze.filter(b => (b.t += dt / 0.16) < 1);
+      for (const b of this.blitze) { // kurzer weißer Stern genau am Treffer
+        g.globalAlpha = 1 - b.t; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + b.r, r = b.r * (i % 2 ? 0.45 : 1.15) * (0.6 + b.t * 0.5); g.lineTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r); } g.fill(); g.globalAlpha = 1;
+      }
       this.rings = this.rings.filter(r => (r.t += dt / 0.45) < 1);
       for (const r of this.rings) { g.globalAlpha = 1 - r.t; Looks.halo(g, r.x, r.y, r.r * (1.2 + r.t), r.col, 0.7 * (1 - r.t)); g.strokeStyle = '#fff'; g.lineWidth = r.r * 0.12 * (1 - r.t); g.beginPath(); g.arc(r.x, r.y, r.r * (0.3 + 1.5 * Math.sqrt(r.t)), 0, 7); g.stroke(); }
       g.globalAlpha = 1;
       this.sparks = this.sparks.filter(p => (p.t -= dt) > 0);
-      for (const p of this.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = Math.min(1, p.t * 3); g.fillStyle = p.col; g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+      g.lineCap = 'round'; const zaeh = Math.exp(-dt * 3.5);
+      for (const p of this.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= zaeh; p.vy *= zaeh; g.globalAlpha = Math.min(1, p.t * 3); g.strokeStyle = p.col; g.lineWidth = p.r; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.07, p.y - p.vy * 0.07); g.stroke(); }
       g.globalAlpha = 1; g.restore();
       if (!this.cl.open) Looks.neon(g, this.cl.edge, 1.6 / u, () => g.rect(0, 0, W, H));
       g.restore(); S.up = 1;
@@ -224,7 +247,10 @@
         mid(String(n), this.cl.quer && m.round === 1 && ch > cw ? 'Dreh dein Handy quer!' : typeof this.cl.hint === 'function' ? this.cl.hint(S) : m.round === 1 && this.cl.hint ? this.cl.hint : `Runde ${m.round} von ${m.rounds}`);
       } else if (m.phase === 'play') {
         if (this.lastBeep !== 0) { this.lastBeep = 0; sound('go'); }
-        if (!m.alive.includes(this.room.you)) S.text(m.ids.includes(this.room.you) ? 'Du bist raus, gleich geht’s weiter' : 'Du bist beim nächsten Spiel dabei', W / 2, 16 / u, 14 / u);
+        if (m.alive.includes(this.room.you)) this.rausSeit = 0;
+        else if (this.cl.raus && m.ids.includes(this.room.you)) { // mitten im Bild und nur kurz, denn am Rand spielt der Geist
+          this.rausSeit = this.rausSeit || now; if (now - this.rausSeit < 4000) { const k = this.g; k.fillStyle = 'rgba(7,6,15,.8)'; k.fillRect(0, ch / 2 - 24, cw, 48); S.text(this.cl.raus, W / 2, H / 2, 19 / u); }
+        } else S.text(m.ids.includes(this.room.you) ? 'Du bist raus, gleich geht’s weiter' : 'Du bist beim nächsten Spiel dabei', W / 2, 16 / u, 14 / u);
       } else {
         const o = this.cl.outcome && this.cl.outcome(S); if (o) return mid(o[0], `${this.cl.wort || 'Runde'} ${m.round} von ${m.rounds}`, o[1]);
         const w = m.winner && this.player(m.winner);

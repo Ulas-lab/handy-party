@@ -3,7 +3,7 @@
   'use strict';
   const { f, turn, dir, clamp } = Kit;
   const RW = 11, RH = 9, NX = 5, NY = 4, MW = RW * NX, MH = RH * NY, R = 0.4, TIME = 90, GOAL = 16, FULL = 2, TEAM = 3;
-  const REACH = 10.5, HALF = 0.42, NEAR = 1.7, JAIL = 12, LIGHT = 3, SMOKE = 2.6, LATE = 3, BIG = 4, FREE = 2.2, HEAR = [0, 6, 10, 16], BELL = 18, SNEAK = 4; // HEAR: so weit trägt der Schall je Lautstärke, BELL: so weit der Alarm, SNEAK: bis zu diesem Tempo (1 bis 8) lautlos; LATE: so viele Sekunden nach dem Klauen geht der Alarm los
+  const REACH = 10.5, HALF = 0.42, NEAR = 1.7, JAIL = 12, LIGHT = 3, SMOKE = 2.6, LATE = 3, BIG = 4, FREE = 2.2, HEAR = [0, 6, 10, 16], BELL = 18, SNEAK = 4, KLIRR = 16; // HEAR: so weit trägt der Schall je Lautstärke, KLIRR: so weit das Rütteln am Käfig, BELL: so weit der Alarm, SNEAK: bis zu diesem Tempo (1 bis 8) lautlos; LATE: so viele Sekunden nach dem Klauen geht der Alarm los
   const STEP = [1, -1, MW, -MW], SLOTS = [[2, 2], [8, 2], [2, 6], [8, 6], [5, 4]], WORTH = [20, 10, 10, 10, 50], COUNT = [1, 1, 1, 1, 3]; // Krone, Diamant, Vase, Maske, großer Schatz; COUNT: zählt fürs Ziel
 
   /* Eintritt eines Strahls in ein Rechteck [x, y, b, h], Infinity = vorbei. */
@@ -75,7 +75,7 @@
     function lose(t) { for (const i of t.bag) have[i] = true; t.bag = []; t.work = 0; }
     function grab(id, t) {
       c.emit(['boom', f(t.x), f(t.y), 1, id > 100 ? 0 : id]); if (id < 100) c.emit(['hit', f(t.x), f(t.y), id]);
-      lose(t); t.jail = JAIL; t.run = false; caught++; m.scores[guard] = (m.scores[guard] || 0) + 10; m.changed();
+      lose(t); t.jail = JAIL; t.run = false; t.shake = 1.5; caught++; if (caught % 2 === 0 && men[guard].used) { men[guard].used = false; c.emit(['neu', guard]); } m.scores[guard] = (m.scores[guard] || 0) + 10; m.changed();
       t.x = pen()[0] + (id % 3 - 1) * 0.45; t.y = pen()[1] + (id % 2 - 0.5) * 0.5; t.vx = t.vy = 0;
     }
     /* Wer den Käfig berührt, lässt alle heraus. */
@@ -136,7 +136,12 @@
     function move(id, t, dt) {
       const boss = id === guard, bot = id > 100 ? 1 : id in m.bots ? m.bots[id] : -1;
       for (const k of ['cool', 'grab', 'slow', 'tapB', 'tapS', 'safe']) t[k] = Math.max(0, t[k] - dt);
-      if (t.jail > 0) { if ((t.jail -= dt) <= 0) { t.jail = 0; t.safe = 2; home(t); } return; }
+      if (t.jail > 0) {
+        // Am Gitter rütteln: Krach lockt den Wächter weg von den anderen und verkürzt die Strafe um 1 s, höchstens alle 2 s.
+        t.shake = Math.max(0, t.shake - dt); if (bot > 0 && !t.shake && c.rng() < dt * 0.25 * bot && Math.hypot(men[guard].x - t.x, men[guard].y - t.y) > 10) t.rattle = true;
+        if (t.rattle && !t.shake) { t.shake = 2; t.jail = Math.max(0.05, t.jail - 1); if (Math.hypot(men[guard].x - t.x, men[guard].y - t.y) < KLIRR) clues.push({ x: t.x, y: t.y, loud: true }); c.emit(['gitter', f(t.x), f(t.y), id]); } t.rattle = false;
+        if ((t.jail -= dt) <= 0) { t.jail = 0; t.safe = 2; home(t); } return;
+      }
       if (bot >= 0 && (t.wait -= dt) <= 0) { t.wait = t.pause = [0.36, 0.22, 0.13][bot] * (0.8 + c.rng() * 0.4); if (boss) thinkGuard(t, bot); else thinkThief(t, bot); }
       if (t.tapS > 0 && !t.used) { t.used = true; t.tapS = 0; if (boss) { light = LIGHT; c.emit(['licht', f(t.x), f(t.y)]); } else { clouds.push({ x: t.x, y: t.y, left: 4.5 }); c.emit(['drop', f(t.x), f(t.y)]); } }
       if (boss && t.tapB > 0 && t.cool <= 0) { t.tapB = 0; t.cool = 1.3; t.grab = 0.28; c.emit(['wurf', f(t.x), f(t.y)]); }
@@ -160,6 +165,7 @@
       if (i < 0 || t.want !== null || t.safe > 1) t.work = 0;
       else if ((t.work += dt / [3, 2.2, 2.2, 2.2, 4][map.loot[i][2]]) >= 1) { t.work = 0; have[i] = false; t.bag.push(i); bells.push({ i, x: t.x, y: t.y, left: map.loot[i][2] === BIG ? 0 : LATE }); }
       if (t.bag.length && map.exits.some(e => Math.hypot(e[0] - t.x, e[1] - t.y) < 1.5)) {
+        if (full(t) && t.used) { t.used = false; c.emit(['neu', id]); } // voller Sack abgeliefert: neuer Rauch
         for (const k of t.bag) { const w = WORTH[map.loot[k][2]]; out += COUNT[map.loot[k][2]]; t.got += w; if (id < 100) m.scores[id] += w; }
         t.bag = []; c.emit(['pick']); m.changed();
       }
@@ -172,12 +178,13 @@
         grid = Array.from({ length: MW * MH }, (_, i) => solid.some(r => Math.hypot(clamp(cx(i), r[0], r[0] + r[2]) - cx(i), clamp(cy(i), r[1], r[1] + r[3]) - cy(i)) < R));
         have = map.loot.map(() => true); clouds = []; clues = []; bells = []; light = 0; out = 0; caught = 0; men = {};
         npc = Array.from({ length: Math.max(0, TEAM + 1 - n) }, (_, i) => 101 + i);
-        const make = (x, y, a) => ({ x, y, a, vx: 0, vy: 0, want: null, run: false, bag: [], got: 0, work: 0, power: 1, empty: false, seen: null, loud: 0, w: 8, jail: 0, safe: 0, cool: 0, grab: 0, slow: 0, tapB: 0, tapS: 0, used: false, wait: c.rng() * 0.3, pause: 0.2, goal: null, hot: 0, look: 0, spin: null, flee: 0, aim: -1 });
+        const make = (x, y, a) => ({ x, y, a, vx: 0, vy: 0, want: null, run: false, bag: [], got: 0, work: 0, power: 1, empty: false, seen: null, loud: 0, w: 8, jail: 0, safe: 0, cool: 0, grab: 0, slow: 0, tapB: 0, tapS: 0, shake: 0, rattle: false, used: false, wait: c.rng() * 0.3, pause: 0.2, goal: null, hot: 0, look: 0, spin: null, flee: 0, aim: -1 });
         men[guard] = make(MW / 2, MH / 2 + 2, 0);
         [...m.ids.filter(id => id !== guard), ...npc].forEach((id, i) => { const e = map.exits[i % 4]; men[id] = make(e[0], e[1], i % 2 ? Math.PI : 0); });
       },
       input(id, a) {
         const t = men[id], live = m.phase === 'play'; if ('d' in a) { t.want = dir(a.d); t.w = Number.isInteger(a.w) ? clamp(a.w, 1, 8) : 8; }
+        if (t.jail > 0) { if ((a.b || a.s) && live) t.rattle = true; return; }
         if ('b' in a) { if (id === guard) { if (a.b && live) t.tapB = 0.2; } else t.run = !!a.b && live; }
         if (a.s && live) t.tapS = 0.2;
       },
@@ -255,7 +262,12 @@
   const client = {
     W: 24, H, full: true, delay: 60, angle: 3, control: 'stick', pace: true, button: 'tempo', extra: [['s', 'rauch']], edge: '#ffb01f', open: true, quer: true,
     hint: S => S.map.guard === S.you ? 'Du bist der Wächter: Achte auf Schallwellen!' : S.map.ids.includes(S.you) ? 'Du bist Dieb: Beute zum grünen Ausgang, leise schleichen!' : 'Du schaust zu',
-    label: (S, p) => p[0] === S.map.guard ? 'hand' : 'tempo',
+    label: (S, p) => p[0] === S.map.guard ? 'hand' : p[5] & 2 ? 'gitter' : 'tempo', still: ['gitter', 'neu'],
+    onEvent(S, e) {
+      if (e[0] === 'neu') { if (e[1] === S.you) { S.frisch = performance.now(); playSound('dran'); Native.vibrate(40); } return; }
+      if (e[0] !== 'gitter' || !S || !S.old) return; const now = performance.now(), me = S.old.find(p => p[0] === S.you), d = me ? Math.hypot(e[1] - me[1], e[2] - me[2]) : 0; if (d > KLIRR && S.map.alive.includes(S.you)) return;
+      playSound('gitter', 0.3 + 0.7 * (1 - d / KLIRR)); (S.noise = S.noise || []).push({ id: e[3], x: e[1], y: e[2], at: now, r: KLIRR, v: 13, l: 3 }); S.klirr = now; if (e[3] === S.you) Native.vibrate(60);
+    },
     more: (S, p) => ({ s: [p[0] === S.map.guard ? 'lampe' : 'rauch', !!(p[5] & 16)] }),
     energy: (S, p) => clamp(p[6], 0, 1),
     outcome: S => S.map.stolen ? ['Die Diebe gewinnen!', '#c6ff3d'] : ['Der Wächter gewinnt!', '#ffb01f'],
@@ -272,7 +284,7 @@
       const spy = !mine || !S.map.alive.includes(S.you), S0 = S.step = S.step || {}, far = (x, y) => mine ? Math.hypot(x - mine[1], y - mine[2]) : 0;
       for (const p of s.p) {
         const l = p[5] >> 6, d = far(p[1], p[2]); if (!l || now - (S0[p[0]] || 0) < [0, 560, 420, 300][l] || !spy && d > HEAR[l]) continue;
-        S0[p[0]] = now; S.noise.push({ id: p[0], x: p[1], y: p[2], at: now, r: HEAR[l], v: 13, l }); if (!spy) playSound('schritt', p === mine ? 0.12 * l : 0.35 + 0.65 * (1 - d / HEAR[l]));
+        S0[p[0]] = now; const boot = p[0] === S.map.guard; S.noise.push({ id: p[0], x: p[1], y: p[2], at: now, r: HEAR[l], v: 13, l, boot }); if (!spy) playSound(boot ? 'stiefel' : 'schritt', p === mine ? 0.12 * l : 0.35 + 0.65 * (1 - d / HEAR[l]));
       }
       if (S.alarm && S.alarm !== S.rang) { S.rang = S.alarm; const q = S.alarm, r = q.k === BIG ? 70 : BELL; if (spy || far(q.x, q.y) < r) S.noise.push({ id: 0, x: q.x, y: q.y, at: now, r, v: q.k === BIG ? 28 : 13, l: 3 }); }
       S.noise = S.noise.filter(q => (now - q.at) / 1000 * q.v < q.r);
@@ -301,12 +313,12 @@
       }
       if (all || !boss) folk();
       for (const p of s.p) if (p[5] & 2) thief(g, p[1], p[2], p[3], col(p[0]), 0, 0);
-      bars(g, m.cage, shut, T);
+      const ruck = S.klirr && T - S.klirr < 350 ? Math.sin(T / 18) * 0.07 : 0; g.save(); g.translate(ruck, 0); bars(g, m.cage, shut, T); g.restore();
       for (const p of s.p) if (p[5] & 32) shine(g, p[1], p[2], T);
       if (over && k < 0.6) for (const p of s.p) if (p[0] !== m.guard && !(p[5] & 2)) Looks.neon(g, col(p[0]), 0.16, () => g.arc(p[1], p[2], 1.1, 0, 7));
       if (S.alarm && T - S.alarm.at < 2500) Looks.halo(g, S.alarm.x, S.alarm.y, 2.4, '#ff3d3d', 0.5 + 0.4 * Math.sin(T / 70));
       for (const q of S.noise || []) { // drei Ringe, die sich ausbreiten und dabei verblassen
-        const d = (T - q.at) / 1000 * q.v; if (d < 0 || d > q.r) continue; g.save(); g.strokeStyle = q.id ? col(q.id) : '#ff3d3d'; g.lineCap = 'round';
+        const d = (T - q.at) / 1000 * q.v; if (d < 0 || d > q.r) continue; g.save(); g.strokeStyle = q.boot ? WARM : q.id ? col(q.id) : '#ff3d3d'; g.lineCap = 'round'; if (q.boot) { g.lineCap = 'butt'; g.setLineDash([0.55, 0.35]); } // Stiefel des Wächters: gestrichelt
         for (let i = 0; i < 3; i++) { const o = d - i * 0.55; if (o < 0.45) continue; g.globalAlpha = (1 - d / q.r) * (0.95 - i * 0.28); g.lineWidth = 0.07 + 0.04 * q.l; g.beginPath(); g.arc(q.x, q.y, o, 0, 7); g.stroke(); } g.restore();
       }
       for (const q of s.k) { g.globalAlpha = Math.min(1, q[2]) * (boss ? 1 : 0.42); for (let i = 0; i < 9; i++) { const a = i * 2.4 + T / 2600, r = i ? SMOKE * 0.55 : 0; g.fillStyle = i % 2 ? '#4b4470' : '#5d5688'; g.beginPath(); g.arc(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r, SMOKE * 0.5, 0, 7); g.fill(); } g.globalAlpha = 1; }
@@ -329,7 +341,8 @@
       const part = Math.min(1, s.o / m.goal); thing(g, 1, W - 7.6, 0.48, 0.7); g.fillStyle = '#2a2350'; g.beginPath(); g.roundRect(W - 7, 0.27, 4.6, 0.42, 0.2); g.fill(); if (part) { g.fillStyle = '#c6ff3d'; g.beginPath(); g.roundRect(W - 7, 0.27, 4.6 * part, 0.42, Math.min(0.2, 2.3 * part)); g.fill(); } S.text(Math.min(s.o, m.goal) + '/' + m.goal, W - 1.25, 0.5, 0.45, '#fff');
       if (m.phase !== 'play' || !me) return;
       const say = (t, c, bg) => { const w = t.length * 0.36 + 0.8; g.fillStyle = bg || 'rgba(7,6,15,.8)'; g.beginPath(); g.roundRect(W / 2 - w / 2, 1.15, w, 0.85, 0.15); g.fill(); S.text(t, W / 2, 1.59, 0.52, c); };
-      if (me[5] & 2) say('Im Käfig! Frei in ' + me[8], '#ff7a6a');
+      if (me[5] & 2) say('Rüttel am Käfig! Frei in ' + me[8], '#ff7a6a');
+      else if (S.frisch && T - S.frisch < 2000) say(boss ? 'Das Licht geht wieder!' : 'Neuer Rauch!', '#c6ff3d');
       else if (S.freed && T - S.freed.at < 2200) say(boss ? 'Käfig aufgebrochen!' : S.freed.me ? 'Du bist befreit, lauf!' : 'Befreit!', boss ? '#fff' : '#c6ff3d', boss ? '#e02f3f' : undefined);
       else if (s.e > 0) say('Licht an!', '#07060f', WARM);
       else if ((boss || S.alarm && S.alarm.k === BIG) && S.alarm && T - S.alarm.at < 2200) say(NAMES[S.alarm.k], '#fff', '#e02f3f');

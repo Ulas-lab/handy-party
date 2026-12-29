@@ -26,6 +26,8 @@
     hand: 'M6 11V5a1.500 1.500 0 0 1 3 0v5h1V2.500a1.500 1.500 0 0 1 3 0V10h1V4a1.500 1.500 0 0 1 3 0v7h1V7a1.500 1.500 0 0 1 3 0v8c0 5-3 8-8 8c-4 0-6-2-8-5l-4-6c1-2 3-1 5-1z',
     lampe: 'M12 1a8 8 0 0 0-5 14.200V18h10v-2.800A8 8 0 0 0 12 1zM11 5h2v4h3l-5 6v-4H8zM8 19h8v2H8zM10 22h4v2h-4z',
     rauch: 'M7 20a5 5 0 0 1-1-9.900A6 6 0 0 1 17.500 8A6 6 0 0 1 18 20zM7 11h4v2H7zM12 14h5v2h-5z',
+    gitter: 'M2 2h20v3H2zM2 19h20v3H2zM4 5h3v14H4zM10.500 5h3v14h-3zM17 5h3v14h-3z',
+    schiff: 'M1 13c3-2 6-3 11-3s8 1 11 3c-2 4-6 6-11 6s-9-2-11-6zM7 9c0-3 2-6 5-6s5 3 5 6c-3-1-7-1-10 0zM5 13v2h3v-2zM10.500 14v2h3v-2zM16 13v2h3v-2z',
     herz: 'M12 22L2 12C-1 8 1 3 6 3c3 0 5 2 6 4c1-2 3-4 6-4c5 0 7 5 4 9z',
     krone: 'M2 6l5 5 5-8 5 8 5-5-2 14H4z',
     karten: 'M2 5l11-3 1 3H9v14l-3 1zM10 6h12v17H10zM16 10l-3 4.500 3 4.500 3-4.500z',
@@ -38,6 +40,10 @@
     magnet: 'M2 12a10 10 0 0 1 20 0v5h-6v-5a4 4 0 0 0-8 0v5H2zM2 19h6v4H2zM16 19h6v4h-6z',
     zu: 'M3 5l2-2 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7z'
   };
+  /* Ältere Handys kennen roundRect noch nicht. */
+  const CR = root.CanvasRenderingContext2D; if (CR && !CR.prototype.roundRect) CR.prototype.roundRect = function (x, y, w, h, r) { r = Math.max(0, Math.min(+(Array.isArray(r) ? r[0] : r) || 0, Math.abs(w) / 2, Math.abs(h) / 2)); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+  /* Sparstufe der gezeichneten Spiele: 3 volles Bild, 2 und 1 gröber, 0 auch ohne Leuchten. */
+  let spar = 3;
   const paths = {};
   const svg = (name, cls) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" class="${cls || 'ico'}" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICONS[name]}"/></svg>`; return t.content.firstChild; };
   function icon(g, name, x, y, size, col) {
@@ -47,13 +53,14 @@
   /* Leuchtlinie aus drei Lagen; viel billiger als shadowBlur. path() zeichnet nur den Pfad. */
   function neon(g, col, w, path, hot) {
     g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col;
-    for (const [k, a] of [[5, 0.1], [2.6, 0.22], [1, 1]]) { g.lineWidth = w * k; g.globalAlpha = a; g.beginPath(); path(); g.stroke(); }
+    for (const [k, a] of spar < 1 ? [[1, 1]] : spar < 2 ? [[2.6, 0.22], [1, 1]] : [[5, 0.1], [2.6, 0.22], [1, 1]]) { g.lineWidth = w * k; g.globalAlpha = a; g.beginPath(); path(); g.stroke(); }
     if (hot) { g.strokeStyle = '#fff'; g.lineWidth = w * 0.35; g.globalAlpha = 0.85; g.beginPath(); path(); g.stroke(); }
     g.restore();
   }
   const halos = {};
   /* Weicher Lichtfleck, einmal vorgerendert. */
   function halo(g, x, y, r, col, a) {
+    if (spar < 1) return;
     let c = halos[col];
     if (!c) {
       c = halos[col] = document.createElement('canvas'); c.width = c.height = 64;
@@ -150,5 +157,5 @@
     },
     stop() { this.on = false; if (this.c) this.c.hidden = true; }
   };
-  Object.assign(root, { COLORS, Looks: { svg, icon, neon, halo, still, thumb, tank, block, Backdrop } });
+  Object.assign(root, { COLORS, Looks: { svg, icon, neon, halo, still, thumb, tank, block, Backdrop, get spar() { return spar; }, set spar(n) { spar = n; } } });
 })(globalThis);

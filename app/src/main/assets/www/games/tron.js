@@ -111,26 +111,33 @@
   const PX = 12; // Auflösung der Spur-Ebene je Feld
   /* Spur auf eine eigene Ebene malen; pro Bild wird sie nur noch kopiert. */
   function paint(S, cell, slot) {
-    const g = S.trail, x = (cell % W + 0.5) * PX, y = (Math.floor(cell / W) + 0.5) * PX, col = S.color(S.map.ids[slot - 1]);
-    Looks.halo(g, x, y, PX * 1.5, col, 0.3);
+    const g = S.trail, u = S.tief, x = (cell % W + 0.5) * PX, y = (Math.floor(cell / W) + 0.5) * PX, col = S.color(S.map.ids[slot - 1]);
+    u.fillStyle = col; u.fillRect(x - PX * 0.52, y - PX * 0.52, PX * 1.04, PX * 1.04); u.fillStyle = 'rgba(6,4,20,.62)'; u.fillRect(x - PX * 0.52, y - PX * 0.52, PX * 1.04, PX * 1.04);
+    Looks.halo(u, x, y, PX * 2, col, 0.25);
     g.fillStyle = col; g.fillRect(x - PX * 0.52, y - PX * 0.52, PX * 1.04, PX * 1.04);
     g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x - PX * 0.2, y - PX * 0.2, PX * 0.4, PX * 0.4);
   }
+  /* Dunkler Glasboden: Platten, feines Raster, Lichtschein in der Mitte; einmal gemalt. */
+  const boden = g => {
+    const q = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, W * 0.6); q.addColorStop(0, '#152450'); q.addColorStop(0.55, '#0f1434'); q.addColorStop(1, '#0a0820'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { g.fillStyle = (x + y) / 4 % 2 ? 'rgba(90,120,255,.05)' : 'rgba(0,0,0,.14)'; g.fillRect(x, y, 4, 4); g.fillStyle = 'rgba(150,190,255,.07)'; g.beginPath(); g.moveTo(x + 0.3, y + 0.3); g.lineTo(x + 2.4, y + 0.3); g.lineTo(x + 0.3, y + 2.4); g.fill(); }
+    g.strokeStyle = 'rgba(90,150,255,.28)'; g.lineWidth = 0.07; g.beginPath(); for (let x = 4; x < W; x += 4) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 4; y < H; y += 4) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+    g.fillStyle = 'rgba(140,220,255,.5)'; for (let y = 4; y < H; y += 4) for (let x = 4; x < W; x += 4) g.fillRect(x - 0.12, y - 0.12, 0.24, 0.24);
+  };
   const client = {
     W, H, quer: true, delay: 95, control: 'swipe', button: 'turbo', edge: '#28e7ff',
     onMap(S) {
-      if (!S.trail) { const c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX; S.trail = c.getContext('2d'); }
-      S.trail.clearRect(0, 0, W * PX, H * PX);
+      const lage = () => { const c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX; return c.getContext('2d'); };
+      if (!S.trail) { S.trail = lage(); S.tief = lage(); } // oben die Leuchtkante, darunter versetzt die dunkle Wandseite
+      S.trail.clearRect(0, 0, W * PX, H * PX); S.tief.clearRect(0, 0, W * PX, H * PX);
       [...S.map.grid].forEach((k, i) => { if (+k) paint(S, i, +k); });
     },
     onSnap(S, s) { for (let i = 0; i < s.c.length; i += 2) paint(S, s.c[i], s.c[i + 1]); },
     energy: (S, p) => p[6] / 100,
     draw(g, S) {
-      g.strokeStyle = 'rgba(120,110,255,.13)'; g.lineWidth = 0.06; g.beginPath();
-      for (let x = 4; x < W; x += 4) { g.moveTo(x, 0); g.lineTo(x, H); }
-      for (let y = 4; y < H; y += 4) { g.moveTo(0, y); g.lineTo(W, y); }
-      g.stroke();
-      g.drawImage(S.trail.canvas, 0, 0, W, H);
+      Looks.still(g, 'tron', W, H, boden);
+      if (Looks.spar > 0) g.drawImage(S.tief.canvas, 0, 0.62, W, H); g.drawImage(S.tief.canvas, 0, 0.32, W, H);
+      g.drawImage(S.trail.canvas, 0, -0.1, W, H);
       for (const p of S.snap.p) {
         if (!p[4]) continue;
         const x = p[1] + 0.5, y = p[2] + 0.5, col = S.color(p[0]), a = (p[3] - 1) * Math.PI / 2;

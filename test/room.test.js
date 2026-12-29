@@ -26,7 +26,7 @@ test('Spiel startet erst zu zweit; Wiedereinstieg bekommt Platz und Spielstand z
 test('Wer während des Spiels geht, verschwindet danach; Punkte werden gezählt', () => {
   const { h, last, pass } = setup(); h.receive('A', hello('Anna', 'a')); h.answer('A', true); h.start('bombs'); pass(3200);
   h.receive('A', { t: 'bye' }); pass(30000); assert.equal(h.game, null); assert.equal(h.players.length, 1);
-  assert(h.players[0].score >= 20); assert(last(Room.ME, 'result').rows.length === 2);
+  assert.equal(h.players[0].score, 5); assert(last(Room.ME, 'result').rows.length === 2);
 });
 test('Unsinnige Eingaben schaden nicht', () => {
   const { h, pass } = setup(); h.receive('A', hello('Anna', 'a')); h.answer('A', true);

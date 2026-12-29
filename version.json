@@ -1,8 +1,8 @@
 {
-  "code": 18,
-  "name": "0.17",
-  "notes": "Diebe im Museum: leise schleichen oder laut rennen. Der Wächter sieht Schallwellen statt Pfeile.",
-  "size": 3450019,
-  "sha256": "f59ddd838808574b3835906fcbdcb5a1cb97d6b3c2ffe359a15580dfee37a63d",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/8ea3288804391ee8c42a087373d49a82b5699c0a/Handy-Party.apk"
+  "code": 19,
+  "name": "0.18",
+  "notes": "Neues Team-Spiel Raumschiff-Panik, Party-Cup mit Siegerehrung, Nochmal-Abstimmung, Geister in Bomben und schönere Arenen",
+  "size": 3469247,
+  "sha256": "f76b142f99eb9d5095aced33e0eeadcbe6a971784a67aaddb042b969892f66eb",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/5134dcd5d6e4e329ef6f5003b56da0fb6da3b0fc/Handy-Party.apk"
 }

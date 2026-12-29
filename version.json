@@ -1,8 +1,8 @@
 {
-  "code": 19,
-  "name": "0.18",
-  "notes": "Neues Team-Spiel Raumschiff-Panik, Party-Cup mit Siegerehrung, Nochmal-Abstimmung, Geister in Bomben und schönere Arenen",
-  "size": 3469247,
-  "sha256": "f76b142f99eb9d5095aced33e0eeadcbe6a971784a67aaddb042b969892f66eb",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/5134dcd5d6e4e329ef6f5003b56da0fb6da3b0fc/Handy-Party.apk"
+  "code": 20,
+  "name": "0.19",
+  "notes": "Kristall-Bande: mehr vom Spielfeld zu sehen, die Kamera hält am Rand an",
+  "size": 3469547,
+  "sha256": "c3a61dbe6a956cea917a02c4648c9a1a69fdfab6e00e9e1d11413c4a1279ee85",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/18fdb2cef2f4d54e037fdf504efc0c951e31078c/Handy-Party.apk"
 }

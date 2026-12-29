@@ -216,7 +216,7 @@
         if (this.lastBeep !== 0) { this.lastBeep = 0; sound('go'); }
         if (!m.alive.includes(this.room.you)) S.text(m.ids.includes(this.room.you) ? 'Du bist raus, gleich geht’s weiter' : 'Du bist beim nächsten Spiel dabei', W / 2, 16 / u, 14 / u);
       } else {
-        const o = this.cl.outcome && this.cl.outcome(S); if (o) return mid(o[0], `Runde ${m.round} von ${m.rounds}`, o[1]);
+        const o = this.cl.outcome && this.cl.outcome(S); if (o) return mid(o[0], `${this.cl.wort || 'Runde'} ${m.round} von ${m.rounds}`, o[1]);
         const w = m.winner && this.player(m.winner);
         mid(!w ? 'Unentschieden!' : w.id === this.room.you ? 'Gewonnen!' : w.name + ' gewinnt', `Runde ${m.round} von ${m.rounds}`, w ? this.color(w.id) : '#fff');
       }

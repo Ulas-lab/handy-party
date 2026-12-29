@@ -201,7 +201,7 @@
   const GROUPS = [
     ['zuletzt', 'Zuletzt', 'uhr', 'Zuletzt gespielt'],
     ['kampf', 'Kampf', 'fire', 'Schießen, schleichen, rempeln', ['diebe', 'rumble', 'tanks', 'bombs', 'jagd', 'sumo']],
-    ['tempo', 'Tempo', 'tempo', 'Fahren, flitzen, springen', ['tron', 'crash', 'hockey', 'lava']],
+    ['tempo', 'Tempo', 'tempo', 'Fahren, flitzen, springen', ['kart', 'crash', 'tron', 'hockey', 'lava']],
     ['brett', 'Brett', 'krone', 'Brettspiele zum Überlegen', ['schach', 'muehle', 'dame', 'vier', 'schiffe']],
     ['karten', 'Karten', 'karten', 'Karten, Würfel und Raten', ['karten', 'wuerfel', 'rauswurf', 'galgen']]
   ];

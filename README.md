@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.12**
+Aktuelle Version: **0.13**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -22,6 +22,7 @@ Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Panzer-Duell** (2–8): Schüsse prallen ab, auch auf dich
 - **Tron-Arena** (2–8): Fahr in keine Spur
 - **Bomben-Labyrinth** (2–8): Kisten sprengen, Gegner erwischen
+- **Turbo-Karts** (2–4): Rennen von oben mit Drift, Turbo und sechs Items auf vier Strecken
 - **Kopfüber-Crash** (2–4): Fahr über die Decke, wirf alle aufs Dach
 - **Weltraum-Jagd** (2–4): Laser, Asteroiden, Schwarzes Loch
 - **Neon-Hockey** (2–4): Schütz dein Tor

@@ -247,3 +247,14 @@ button.pink{background:var(--pink);color:#fff}
 .extra.leer{opacity:.25!important}
 /* 3D-Leinwand liegt unter den Anzeigen */
 #stage canvas.raum{border-radius:0}
+/* Kristall-Bande: Heldenwahl */
+#play.waehlt #pads{visibility:hidden}
+.heldenwahl{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;gap:8px;padding:6px 16px 10px;background:linear-gradient(#2b2458,#0c0920);text-align:center}.heldenwahl[hidden]{display:none}
+.heldenwahl .kopf{font-size:22px;font-style:italic;font-weight:900}
+.helden{flex:1;min-height:0;display:flex;gap:10px;width:100%}
+.held{--c:14px;flex:1 1 0;width:auto;margin:0;min-width:0;min-height:0;padding:0 6px 9px;display:flex;flex-direction:column;align-items:center;gap:1px;background:#1a1440;color:#fff;font-size:20px;opacity:.72}
+.held.an{opacity:1;background:#3a2f7a;box-shadow:inset 0 0 0 4px var(--h)}
+.held i{flex:1;min-height:0;aspect-ratio:250/330;background:url(3d/helden.jpg) 0 0/400% 100% no-repeat;margin:6px 0 4px;border-radius:12px}
+.held b{color:var(--h)}.held span,.held small{font-size:13px;font-weight:700;line-height:1.2}.held small{color:#ffcf6a}
+.heldenwahl .team{display:flex;gap:10px;justify-content:center;align-items:center;font-weight:800;font-size:15px;min-height:24px}
+@media(max-height:420px){.heldenwahl{gap:4px;padding:2px 12px 6px}.heldenwahl .kopf{font-size:18px}.held{padding-bottom:6px;font-size:18px}.held span,.held small{font-size:12px}}

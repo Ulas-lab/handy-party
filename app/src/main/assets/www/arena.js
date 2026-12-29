@@ -14,7 +14,7 @@
       this.chips = el.querySelector('.chips'); this.fire = el.querySelector('#fire');
       this.setIcon(this.cl.button);
       el.querySelector('#bar button').append(Looks.svg('zu'));
-      this.el.style.setProperty('--g', this.color(this.room.you)); if (this.cl.start) this.cl.start(el.querySelector('#stage'));
+      this.el.style.setProperty('--g', this.color(this.room.you)); if (this.cl.start) this.cl.start(el.querySelector('#stage'), o.act);
       el.querySelector('#bar button').onclick = o.onQuit;
       const pads = el.querySelector('#pads');
       if (this.cl.control === 'seiten') { const l = this.fire.cloneNode(true); l.className = 'left'; l.lastChild.replaceChildren(Looks.svg('links')); pads.prepend(l); this.left = l; }

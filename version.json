@@ -1,8 +1,8 @@
 {
-  "code": 16,
-  "name": "0.15",
-  "notes": "Neu: Kristall-Bande! Zwei gegen zwei in 3D mit vier Helden. Bei den Turbo-Karts wippen die Häuser nicht mehr.",
-  "size": 3450809,
-  "sha256": "dc3698a4bf0b17ac178e5ee387fa0c6f506db808ed312faa7985c0fe2b059520",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/803214993c4257592415b9cd8b4b18df52dccf4b/Handy-Party.apk"
+  "code": 17,
+  "name": "0.16",
+  "notes": "Kopfüber-Crash hat jetzt acht verschiedene Bahnen, und die Arenen der Kristall-Bande sind größer.",
+  "size": 3457987,
+  "sha256": "002b778d23a3ecac69f5e10917a26fc292ca82ec245a960ff7d83b463b0f9bff",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/813279c10e22c3e939e5cd8497c1760adb0b7ded/Handy-Party.apk"
 }

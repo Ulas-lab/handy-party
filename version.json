@@ -1,8 +1,8 @@
 {
-  "code": 14,
-  "name": "0.13",
-  "notes": "Neues Spiel: Turbo-Karts mit vier Strecken und sechs Items",
-  "size": 2624303,
-  "sha256": "c8dd10a178ce3dd4efcb68aafba183b7316916c440dde5c3dda380a7a04c9aa4",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/7239932a1913066b932f1462e03efba55b376fe6/Handy-Party.apk"
+  "code": 15,
+  "name": "0.14",
+  "notes": "Turbo-Karts in 3D: Häuser wachsen im Takt der Musik, neue Lenkung",
+  "size": 3102021,
+  "sha256": "b415e3f3b677432685cf758cdbfa5cea99987e82e6735a8ddbce37c29429f6dc",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/295e9a898029442417a83af1ad6f0b06caebec59/Handy-Party.apk"
 }

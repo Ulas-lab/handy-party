@@ -22,6 +22,7 @@
       // Weitere Knöpfe neben dem großen: [Taste, Symbol]
       this.more = (this.cl.extra || []).map(([key, icon]) => { const b = document.createElement('div'); b.className = 'extra ' + key; b.append(Looks.svg(icon)); pads.append(b); return { key, el: b }; });
       this.knob = el.querySelector('#stick i');
+      if (this.cl.pace) this.knob.parentNode.classList.add('tempo');
       this.controls(pads);
       const frame = () => { if (this.dead) return; this.raf = requestAnimationFrame(frame); this.draw(); };
       frame();
@@ -77,12 +78,12 @@
     controls(pads) {
       const kind = this.cl.control, el = this.el;
       if (kind === 'seiten') return this.sides(el);
-      let moveId = null, fireId = null, sx = 0, sy = 0, lastDir = -1, sentAt = 0, timer = null;
-      const send = d => { // höchstens alle 40 ms, die letzte Richtung kommt aber immer an
-        if (d === lastDir) return;
-        const was = lastDir; lastDir = d;
+      let moveId = null, fireId = null, sx = 0, sy = 0, lastDir = -1, sentAt = 0, timer = null, lastW = 8, lastP = 1; // lastW: Tempo 1 bis 8, nur bei cl.pace
+      const send = (d, w = 8) => { // höchstens alle 40 ms, die letzte Richtung kommt aber immer an
+        if (d === lastDir && (w === lastW || d < 0)) return;
+        const was = lastDir; lastDir = d; lastW = w;
         clearTimeout(timer);
-        const go = () => { sentAt = performance.now(); this.o.act({ d: lastDir }, true); };
+        const go = () => { sentAt = performance.now(); this.o.act(this.cl.pace ? { d: lastDir, w: lastW } : { d: lastDir }, true); };
         const wait = 40 - (performance.now() - sentAt);
         if (wait <= 0 || d < 0 || was < 0) go(); else timer = setTimeout(go, wait);
       };
@@ -108,7 +109,11 @@
         else if (kind === 'pad') send(four(x, y));
         else {
           const a = Math.atan2(y, x) / (2 * Math.PI) * 32 + 32 + (this.flipped() ? 16 : 0), off = Math.abs((a - lastDir + 48) % 32 - 16);
-          if (lastDir < 0 || off > 0.7) send(Math.round(a) % 32); // kleines Zittern des Daumens nicht melden
+          const to = lastDir < 0 || off > 0.7 ? Math.round(a) % 32 : lastDir; // kleines Zittern des Daumens nicht melden
+          if (!this.cl.pace) return send(to);
+          const p = Math.min(1, len / (max * 1.25)); if (lastDir < 0 || Math.abs(p - lastP) > 0.05 || p === 1) lastP = p; // bis 60 % Ausschlag: schleichen (1 bis 4)
+          const w = lastP <= 0.6 ? Math.max(1, Math.ceil(lastP / 0.6 * 4)) : 4 + Math.ceil((lastP - 0.6) / 0.4 * 4);
+          this.knob.parentNode.classList.toggle('leise', w <= 4); send(to, w);
         }
       };
       el.addEventListener('pointerdown', e => {
@@ -130,7 +135,7 @@
       const up = e => {
         if (held.has(e.pointerId)) { press(held.get(e.pointerId), false); held.delete(e.pointerId); }
         if (e.pointerId === fireId) { fireId = null; setFire(false); }
-        if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = this.knob.parentNode.style.transform = ''; this.knob.parentNode.classList.remove('on'); if (this.cl.lenk) lenke(0); else send(-1); } }
+        if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = this.knob.parentNode.style.transform = ''; this.knob.parentNode.classList.remove('on', 'leise'); if (this.cl.lenk) lenke(0); else send(-1); } }
       };
       ['pointerup', 'pointercancel'].forEach(k => el.addEventListener(k, up));
     }

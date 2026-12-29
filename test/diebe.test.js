@@ -45,3 +45,12 @@ test('Großer Schatz: nur mit leerem Sack, sofort Alarm, langsam, 50 Punkte und 
   s.have[1] = true; t.bag = []; g.run(4.2); assert(!s.have[0]); assert.deepEqual(t.bag, [0]); assert(g.events.some(e => e[0] === 'alarm'));
   Object.assign(t, { x: s.museum.exits[2][0], y: s.museum.exits[2][1] }); g.run(0.1); assert.equal(g.scores[2], 50); assert.equal(s.out, 3);
 });
+test('Schleichen ist lautlos und langsam, Gehen leise, Rennen laut, für Diebe und Wächter', () => {
+  const [g, s, men] = calm(), los = (id, w, b) => { const t = men[id]; Object.assign(t, { x: 25.7, y: 20.5, vx: 0, vy: 0, a: 0, power: 1 }); const x = t.x; if (id === 2) g.input(2, { b }); g.input(id, w ? { d: 0, w } : { d: 0 }); g.run(0.4); const o = [t.x - x, t.loud]; g.input(id, { d: -1 }); g.run(0.2); assert.equal(t.loud, 0, 'steht still'); return o; };
+  for (const id of [1, 2]) { const l = [1, 4, 5, 8].map(w => los(id, w, 0)); assert.deepEqual(l.map(q => q[1]), [0, 0, 1, 2]); for (let i = 1; i < 4; i++) assert(l[i][0] > l[i - 1][0]); assert.deepEqual(los(id, 0, 0)[1], 2, 'ohne Angabe volles Tempo'); assert.equal(los(id, 99, 0)[1], 2); }
+  const lauf = los(2, 8, 1); assert.equal(lauf[1], 3); assert(lauf[0] > los(2, 8, 0)[0]);
+});
+test('Computer-Wächter hört Rennende in der Nähe, Schleichende und weit Entfernte nicht', () => {
+  const nah = (dist, w) => { let da = 0; for (let k = 1; k < 9; k++) { const g = make('diebe', 2, k, {}, { 1: 1 }); g.start(); const s = g.spec, men = s.men; for (const id in men) if (id > 100) men[id].jail = 999; s.museum.walls.length; const t = men[2]; for (let i = 0; i < 40; i++) { Object.assign(men[1], { x: 27.5, y: 20.5, a: Math.PI / 2, vx: 0, vy: 0 }); Object.assign(t, { x: 27.5, y: 20.5 - dist, vx: 0, vy: 0, safe: 1 }); g.input(2, { d: 0, w }); g.step(0.025); } if (men[1].goal && Math.hypot(men[1].goal[0] - 27.5, men[1].goal[1] - 20.5 + dist) < 1.5) da++; } return da; };
+  assert(nah(8, 8) >= 6, 'laut und nah: ' + nah(8, 8)); assert(nah(8, 3) <= 2, 'leise'); assert(nah(14, 8) <= 2, 'zu weit weg');
+});

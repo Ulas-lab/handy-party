@@ -15,12 +15,12 @@
   }
 
   // ---------- Geräusche ----------
-  const SOUNDS = { axt: [700, 160, 0.2, 'sawtooth', 0.08], zauber: [500, 1500, 0.22, 'sine', 0.12], super: [200, 1100, 0.45, 'sawtooth', 0.12], heil: [660, 1320, 0.25, 'triangle', 0.13], bruch: [260, 60, 0.25, 'square', 0.12], turbo: [180, 720, 0.35, 'sawtooth', 0.09], dreher: [900, 200, 0.45, 'triangle', 0.13], blitz: [1400, 90, 0.35, 'square', 0.1], sturz: [500, 60, 0.7, 'sine', 0.2], ziel: [523, 1046, 0.4, 'square', 0.1], herz: [75, 38, 0.14, 'sine', 0.5], frei: [330, 1320, 0.3, 'triangle', 0.2], boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
-  function sound(name) {
+  const SOUNDS = { axt: [700, 160, 0.2, 'sawtooth', 0.08], zauber: [500, 1500, 0.22, 'sine', 0.12], super: [200, 1100, 0.45, 'sawtooth', 0.12], heil: [660, 1320, 0.25, 'triangle', 0.13], bruch: [260, 60, 0.25, 'square', 0.12], turbo: [180, 720, 0.35, 'sawtooth', 0.09], dreher: [900, 200, 0.45, 'triangle', 0.13], blitz: [1400, 90, 0.35, 'square', 0.1], sturz: [500, 60, 0.7, 'sine', 0.2], ziel: [523, 1046, 0.4, 'square', 0.1], schritt: [150, 70, 0.09, 'triangle', 0.4], herz: [75, 38, 0.14, 'sine', 0.5], frei: [330, 1320, 0.3, 'triangle', 0.2], boom: [140, 30, 0.4, 'sawtooth', 0.22], shot: [520, 160, 0.1, 'square', 0.06], hit: [240, 90, 0.16, 'square', 0.12], pick: [600, 1200, 0.13, 'sine', 0.13], clang: [900, 500, 0.15, 'triangle', 0.14], drop: [200, 140, 0.08, 'sine', 0.15], beep: [440, 440, 0.12, 'sine', 0.15], go: [880, 880, 0.3, 'sine', 0.17], karte: [330, 520, 0.07, 'triangle', 0.16], wurf: [90, 260, 0.2, 'square', 0.07], platsch: [420, 70, 0.35, 'sine', 0.2], dran: [660, 990, 0.18, 'triangle', 0.16], alarm: [980, 620, 0.32, 'square', 0.07], licht: [1500, 300, 0.12, 'square', 0.08] };
+  function sound(name, loud = 1) {
     try {
       const [f, to, len, type, vol] = SOUNDS[name], a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
       o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      g.gain.setValueAtTime(Math.max(0.002, vol * loud), t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
       o.connect(g).connect(out); o.start(t); o.stop(t + len);
     } catch (e) { /* Ohne Ton weiterspielen. */ }
   }

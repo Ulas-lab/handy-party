@@ -59,6 +59,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 #swipe{position:absolute;left:24px;top:0;bottom:0;display:flex;align-items:center;color:var(--dim);font-weight:700;pointer-events:none;max-width:50%}
 #fire,#pads .left{position:absolute;right:24px;top:18px;width:128px;height:128px;font-size:54px;display:grid;place-items:center;pointer-events:none;overflow:hidden;color:var(--ink);background:var(--g);clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%)}
 #stick.on{border-color:var(--g);transform:none}
+#stick.tempo::before{content:'';position:absolute;inset:23%;border-radius:50%;border:2px dashed #6d64a8}#stick.leise i{border-color:#28e7ff;background:#123a4a}#stick.leise::before{border-color:#28e7ff}
 #funk{flex:none;align-self:center;font-size:12px;font-weight:800;color:var(--dim);padding:0 6px;white-space:nowrap}
 #funk.lahm{color:#ffb01f}#funk.schlecht{color:var(--pink)}
 #fire.on,#pads .left.on{filter:brightness(1.35);transform:scale(.93)}

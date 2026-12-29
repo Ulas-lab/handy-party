@@ -1,4 +1,4 @@
-/* Turbo-Karts: Rennen von oben mit Drift-Turbo und sechs Items. Vier Strecken, immer vier Karts. */
+/* Turbo-Karts: Rennen mit Drift-Turbo und sechs Items. Vier Strecken, immer vier Karts. */
 (function (root) {
   'use strict';
   const { f, turn, dir, clamp } = Kit;
@@ -41,7 +41,7 @@
 
   // ---------- Regeln ----------
   const create = c => Match(c, m => {
-    let T, karts, order, crates, oils, shots, uid = 1, first, npc, result, fin;
+    const lenkt = {}; let T, karts, order, crates, oils, shots, uid = 1, first, npc, result, fin;
     const n = m.ids.length, all = () => Object.keys(karts).map(Number).filter(id => id > 100 || m.alive.has(id));
     const lvl = id => id > 100 ? 1 : id in m.bots ? m.bots[id] : -1, far = t => t.p + t.rest * 2;
     const rank = () => { order = all().sort((a, b) => (karts[a].place || 9) - (karts[b].place || 9) || far(karts[b]) - far(karts[a])); };
@@ -90,7 +90,10 @@
       if (auto && (t.wait -= dt) <= 0) { t.wait = t.pause = [0.2, 0.1, 0.06][Math.max(0, level)] || 0.1; think(id, t, level < 0 ? 1 : level); }
       if (t.spin > 0) { t.spin -= dt; t.vx *= Math.exp(-2.6 * dt); t.vy *= Math.exp(-2.6 * dt); if (t.spin <= 0) { t.spin = 0; t.safe = 1.5; } }
       else {
-        const d = t.want === null ? 0 : turn(t.want - t.a), rate = (t.drift ? 4.4 : 3.5) * dt; t.a = turn(t.a + clamp(d, -rate, rate));
+        let d = t.want === null ? 0 : turn(t.want - t.a); const rate = (t.drift ? 4.4 : 3.5) * dt;
+        if (t.lenk !== null && !auto) { // Lenkhilfe: Ohne Lenken folgt das Kart sanft der Straße
+          const hilf = turn(T.A[((t.p + 5) % T.N + T.N) % T.N] - t.a); d = t.lenk * 0.45; t.a = turn(t.a + clamp(t.lenk * rate * 0.85 + clamp(hilf, -1, 1) * (1 - Math.abs(t.lenk)) * 1.6 * dt, -rate, rate));
+        } else t.a = turn(t.a + clamp(d, -rate, rate));
         const cs = Math.cos(t.a), sn = Math.sin(t.a); let go = t.vx * cs + t.vy * sn, side = -t.vx * sn + t.vy * cs;
         // Aufholhilfe: hinten etwas schneller, vorne etwas langsamer
         const gap = far(karts[order[0]]) - far(t), g = t.magnet > 0 && ahead(id), near = g && far(karts[g]) - far(t) < 90;
@@ -130,12 +133,14 @@
         T = TRACKS[(m.round - 1) % TRACKS.length]; karts = {}; oils = []; shots = []; first = null; fin = 0; result = null; crates = T.crate.map(() => 0);
         npc = Array.from({ length: Math.max(0, FIELD - n) }, (_, i) => 101 + i);
         const start = [...m.ids.map((_, i) => m.ids[(i + m.round - 1) % n]), ...npc];
-        start.forEach((id, i) => { const p = -4 - i * 3, off = i % 2 ? 1.3 : -1.3, q = T.at(p, off); karts[id] = { x: q[0], y: q[1], a: q[2], vx: 0, vy: 0, p, off, rest: 0, want: null, drift: false, charge: 0, boost: 0, slow: 0, shield: 0, magnet: 0, safe: 0, spin: 0, fall: 0, drag: 0, item: -1, keep: 0, sure: 1, place: 0, lane: (c.rng() - 0.5) * 2, wait: 0, pause: 0.1 }; });
+        start.forEach((id, i) => { const p = -4 - i * 3, off = i % 2 ? 1.3 : -1.3, q = T.at(p, off); karts[id] = { x: q[0], y: q[1], a: q[2], vx: 0, vy: 0, p, off, rest: 0, want: null, lenk: lenkt[id] || 0, drift: false, charge: 0, boost: 0, slow: 0, shield: 0, magnet: 0, safe: 0, spin: 0, fall: 0, drag: 0, item: -1, keep: 0, sure: 1, place: 0, lane: (c.rng() - 0.5) * 2, wait: 0, pause: 0.1 }; });
         order = start.slice();
       },
-      input(id, a) { const t = karts[id]; if ('d' in a) t.want = dir(a.d); if ('j' in a) t.drift = !!a.j; if (a.b && m.phase === 'play') use(id, t); },
+      /* d: Fahrtrichtung (Sicht von oben), l: links/rechts von -8 bis 8 (Sicht hinter dem Kart) */
+      input(id, a) { const t = karts[id]; if ('d' in a) { t.want = dir(a.d); t.lenk = t.want !== null ? null : t.lenk === null ? null : 0; } if ('l' in a) t.lenk = lenkt[id] = clamp((+a.l || 0) / 8, -1, 1); if ('j' in a) t.drift = !!a.j; if (a.b && m.phase === 'play') use(id, t); },
       sim(dt) {
         rank(); crates = crates.map(q => Math.max(0, q - dt)); for (const o of oils) { o.left -= dt; o.age += dt; } oils = oils.filter(o => o.left > 0);
+        for (const id of m.ids) if (karts[id].lenk && c.offlineFor(id) > 0) karts[id].lenk = lenkt[id] = 0;
         const ids = all(); for (const id of ids) drive(id, karts[id], dt);
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
           const a = karts[ids[i]], b = karts[ids[j]], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, o = 2 * R - d; if (o <= 0 || a.fall > 0 || b.fall > 0) continue;
@@ -215,8 +220,36 @@
   function rocket(g, x, y, a, s = 1) { g.save(); g.translate(x, y); Looks.halo(g, 0, 0, 1.2 * s, ORANGE, 0.8); g.rotate(a); g.scale(s * 0.015, s * 0.015); for (const [w, cl] of [[60, '#ff5a1f'], [38, ORANGE], [18, '#fff']]) { g.fillStyle = cl; g.beginPath(); g.moveTo(-22, -9); g.lineTo(-22 - w, 0); g.lineTo(-22, 9); g.fill(); } g.fillStyle = PINK; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(-22, q * 7); g.lineTo(-28, q * 21); g.lineTo(-4, q * 8); g.fill(); } g.fillStyle = '#f4f4ff'; g.beginPath(); g.moveTo(-22, -10); g.lineTo(12, -10); g.quadraticCurveTo(28, -6, 34, 0); g.quadraticCurveTo(28, 6, 12, 10); g.lineTo(-22, 10); g.fill(); g.fillStyle = PINK; g.beginPath(); g.moveTo(14, -10); g.quadraticCurveTo(29, -6, 34, 0); g.quadraticCurveTo(29, 6, 14, 10); g.fill(); g.restore(); }
 
   const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  /* Platz, Runde, Karte, Hinweise: in beiden Ansichten gleich. unter: Platz für den Turbo-Balken */
+  function anzeige(g, S, T, me, col, unter) {
+    const s = S.snap, m = S.map, W = client.W, t = S.t;
+    const q = g.createLinearGradient(0, 0, 0, 2.2); q.addColorStop(0, 'rgba(7,6,15,.8)'); q.addColorStop(1, 'rgba(7,6,15,0)'); g.fillStyle = q; g.fillRect(0, 0, W, 2.2);
+    if (me) { S.text(me[8] + '.', 1.5, 1.15, 1.7, col(S.you)); S.text('von ' + s.p.length, 3.4, 1.4, 0.46, '#cfcaf0'); const lap = clamp(Math.floor(me[7] / T.N) + 1, 1, m.laps); S.text(lap === m.laps ? 'Letzte Runde!' : 'Runde ' + lap + ' von ' + m.laps, W / 2, 0.62, 0.62, lap === m.laps ? ORANGE : '#fff'); }
+    S.text(clock(s.u), W / 2, 1.25, 0.44, '#aaa5cf');
+    const z = 4.3 / (T.box[2] - T.box[0]), mx = W - 5.2 - T.box[0] * z, my = 0.55 - T.box[1] * z; if (!T.mini) { T.mini = new Path2D(); T.P.forEach((p, i) => i ? T.mini.lineTo(p[0], p[1]) : T.mini.moveTo(p[0], p[1])); T.mini.closePath(); }
+    g.save(); g.translate(mx, my); g.scale(z, z); g.lineJoin = 'round'; g.strokeStyle = 'rgba(7,6,15,.8)'; g.lineWidth = 6.5; g.stroke(T.mini); g.strokeStyle = '#6a5fb0'; g.lineWidth = 3.2; g.stroke(T.mini); for (const p of s.p.slice().sort((a, b) => (a === me) - (b === me))) { g.fillStyle = col(p[0]); g.strokeStyle = p === me ? '#fff' : '#07060f'; g.lineWidth = 0.9; g.beginPath(); g.arc(p[1], p[2], p === me ? 2.7 : 2.1, 0, 7); g.fill(); g.stroke(); } g.restore();
+    if (m.phase !== 'play' || !me) return;
+    const say = (txt, c1, bg) => { const w = txt.length * 0.38 + 0.9; g.fillStyle = bg || 'rgba(7,6,15,.8)'; g.beginPath(); g.roundRect(W / 2 - w / 2, 1.75, w, 0.9, 0.15); g.fill(); S.text(txt, W / 2, 2.21, 0.54, c1); };
+    const w = Kit.turn(me[3] - T.A[((me[7] % T.N) + T.N) % T.N]); if (Math.abs(w) < 2 || me[5] & 72) S.right = t;
+    if (me[5] & 128) say('Im Ziel als ' + me[8] + '.!', col(S.you)); else if (s.b.some(b => b[4] === S.you)) say('Rakete kommt!', '#fff', '#e02f3f'); else if (t - S.right > 700) say('Falsche Richtung!', '#fff', '#e02f3f');
+    else if (s.z >= 0) say('Noch ' + s.z + ' Sekunden!', ORANGE); else if (s.u < 6 && m.round === 1) say('Drift halten, loslassen: Turbo!', CYAN);
+    if (me[5] & 1 && unter) { const x = unter[0] - 0.8, y = unter[1]; g.fillStyle = 'rgba(7,6,15,.8)'; g.fillRect(x - 0.06, y - 0.06, 1.72, 0.28); g.fillStyle = me[6] > 0.95 ? PINK : me[6] > 0.4 ? CYAN : '#cfcaf0'; g.fillRect(x, y, 1.6 * me[6], 0.16); }
+  }
+  /* Sicht hinter dem Kart: Kart3D zeichnet die Welt darunter, hier kommen nur Namen und Anzeigen darüber. */
+  function raum(g, S, T, me, aim, col) {
+    const s = S.snap, m = S.map, W = client.W, cv = g.canvas, cw = cv.clientWidth, ch = cv.clientHeight, u = Math.min((cw - 8) / W, (ch - 4) / H), ox = (cw - W * u) / 2, oy = (ch - H * u) / 2;
+    if (!Kart3D.bereit()) return S.text('Strecke wird aufgebaut …', W / 2, H / 2, 0.6, '#cfcaf0');
+    S.raum = true; if (S.zaehlt !== m.clock || S.phase !== m.phase) { S.zaehlt = m.clock; S.phase = m.phase; S.seit = S.t; }
+    Kart3D.zeichne({ T, nr: m.track, s, me, aim, col, phase: m.phase, rest: m.clock - (S.t - S.seit) / 1000, t: S.t, cw, ch });
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.restore();
+    const hin = (x, y, h) => { const q = Kart3D.ort(x, y, h, cw, ch); return q && [(q[0] - ox) / u, (q[1] - oy) / u, q[2]]; };
+    for (const p of s.p) { if (p === me && m.phase !== 'count' || p[5] & 64) continue; const q = hin(p[1], p[2], 1.75); if (!q || q[2] > 26) continue; const z = clamp(5 / q[2], 0.28, 0.5); S.text(p[0] > 100 ? NPC[p[0]][0] : p === me ? 'DU' : S.name(p[0]), q[0], q[1], z, col(p[0])); }
+    anzeige(g, S, T, me, col, [W / 2, H - 1.1]);
+  }
+
   const client = {
     W: 26, H, full: true, open: true, quer: true, delay: 60, angle: 3, control: 'stick', button: 'frage', extra: [['j', 'drift']], edge: LIME, wort: 'Rennen',
+    foto: '3d/karte.jpg', start: el => root.Kart3D && Kart3D.start(el), stop: () => root.Kart3D && Kart3D.stop(), get lenk() { return !!root.Kart3D && !Kart3D.kaputt; }, onEvent: (S, e) => root.Kart3D && Kart3D.ereignis(e),
     hint: S => { const T = TRACKS[S.map.track]; return T.name + ': ' + T.tip; },
     label: (S, p) => ITEMS[p[4]] || 'frage', energy: (S, p) => p[4] >= 0 ? 1 : 0, more: () => ({ j: ['drift', false] }),
     outcome: S => { const i = (S.map.result || []).indexOf(S.you); return i < 0 ? ['Ziel!', LIME] : [i ? i + 1 + '. Platz' : 'Gewonnen!', S.color(S.you)]; },
@@ -227,6 +260,7 @@
     },
     draw(g, S) {
       const s = S.snap, m = S.map, W = client.W, T = TRACKS[m.track], t = S.t, col = id => id > 100 ? NPC[id][1] : S.color(id), me = s.p.find(p => p[0] === S.you), aim = me || s.p.slice().sort((a, b) => a[8] - b[8])[0]; if (!aim) return;
+      if (client.lenk) return raum(g, S, T, me, aim, col); S.raum = false;
       if (S.deco === undefined) { S.deco = scenery(T); S.skid = []; S.dust = []; }
       // Kamera schaut etwas voraus
       const sees = me && m.phase !== 'end' ? 3.2 : 1, tx = aim[1] + Math.cos(aim[3]) * sees, ty = aim[2] + Math.sin(aim[3]) * sees * 0.62, V = S.cam = S.cam || { x: tx, y: ty, t }, dt = Math.min(0.1, (t - V.t) / 1000), e = 1 - Math.exp(-dt * 5.5); V.t = t;
@@ -257,18 +291,7 @@
       for (const b of s.b) { if (seen(b[1], b[2], 1)) rocket(g, b[1], b[2], b[3]); const o = s.p.find(p => p[0] === b[4]); if (o && Math.hypot(o[1] - b[1], o[2] - b[2]) < 16) { g.save(); g.translate(o[1], o[2]); g.rotate(t / 300); Looks.neon(g, '#ff3d3d', 0.06, () => { g.arc(0, 0, 1.15, 0, 7); for (let i = 0; i < 4; i++) { const a = i * 1.5708; g.moveTo(Math.cos(a) * 0.95, Math.sin(a) * 0.95); g.lineTo(Math.cos(a) * 1.4, Math.sin(a) * 1.4); } }); g.restore(); } }
       g.restore();
       for (const p of s.p) { const x = p[1] + S.view.x, y = p[2] + S.view.y; if (!seen(p[1], p[2], 0) || p[5] & 64) continue; if (p[0] > 100) S.text(NPC[p[0]][0], x, y - 1.05, 0.38, NPC[p[0]][1]); else S.tag(p[0], x, y - 1.1); }
-      // Anzeige
-      const q = g.createLinearGradient(0, 0, 0, 2.2); q.addColorStop(0, 'rgba(7,6,15,.8)'); q.addColorStop(1, 'rgba(7,6,15,0)'); g.fillStyle = q; g.fillRect(0, 0, W, 2.2);
-      if (me) { S.text(me[8] + '.', 1.5, 1.15, 1.7, col(S.you)); S.text('von ' + s.p.length, 3.4, 1.4, 0.46, '#cfcaf0'); const lap = clamp(Math.floor(me[7] / T.N) + 1, 1, m.laps); S.text(lap === m.laps ? 'Letzte Runde!' : 'Runde ' + lap + ' von ' + m.laps, W / 2, 0.62, 0.62, lap === m.laps ? ORANGE : '#fff'); }
-      S.text(clock(s.u), W / 2, 1.25, 0.44, '#aaa5cf');
-      const z = 4.3 / (T.box[2] - T.box[0]), mx = W - 5.2 - T.box[0] * z, my = 0.55 - T.box[1] * z; if (!T.mini) { T.mini = new Path2D(); T.P.forEach((p, i) => i ? T.mini.lineTo(p[0], p[1]) : T.mini.moveTo(p[0], p[1])); T.mini.closePath(); }
-      g.save(); g.translate(mx, my); g.scale(z, z); g.lineJoin = 'round'; g.strokeStyle = 'rgba(7,6,15,.8)'; g.lineWidth = 6.5; g.stroke(T.mini); g.strokeStyle = '#6a5fb0'; g.lineWidth = 3.2; g.stroke(T.mini); for (const p of s.p.slice().sort((a, b) => (a === me) - (b === me))) { g.fillStyle = col(p[0]); g.strokeStyle = p === me ? '#fff' : '#07060f'; g.lineWidth = 0.9; g.beginPath(); g.arc(p[1], p[2], p === me ? 2.7 : 2.1, 0, 7); g.fill(); g.stroke(); } g.restore();
-      if (m.phase !== 'play' || !me) return;
-      const say = (txt, c1, bg) => { const w = txt.length * 0.38 + 0.9; g.fillStyle = bg || 'rgba(7,6,15,.8)'; g.beginPath(); g.roundRect(W / 2 - w / 2, 1.75, w, 0.9, 0.15); g.fill(); S.text(txt, W / 2, 2.21, 0.54, c1); };
-      const w = Kit.turn(me[3] - T.A[((me[7] % T.N) + T.N) % T.N]); if (Math.abs(w) < 2 || me[5] & 72) S.right = t;
-      if (me[5] & 128) say('Im Ziel als ' + me[8] + '.!', col(S.you)); else if (s.b.some(b => b[4] === S.you)) say('Rakete kommt!', '#fff', '#e02f3f'); else if (t - S.right > 700) say('Falsche Richtung!', '#fff', '#e02f3f');
-      else if (s.z >= 0) say('Noch ' + s.z + ' Sekunden!', ORANGE); else if (s.u < 6 && m.round === 1) say('Drift halten, loslassen: Turbo!', CYAN);
-      if (me[5] & 1) { const x = me[1] + S.view.x - 0.8, y = me[2] + S.view.y + 1; g.fillStyle = 'rgba(7,6,15,.8)'; g.fillRect(x - 0.06, y - 0.06, 1.72, 0.28); g.fillStyle = me[6] > 0.95 ? PINK : me[6] > 0.4 ? CYAN : '#cfcaf0'; g.fillRect(x, y, 1.6 * me[6], 0.16); }
+      anzeige(g, S, T, me, col, me && [me[1] + S.view.x, me[2] + S.view.y + 1]);
     },
     thumb(g) {
       g.fillStyle = '#0d0b20'; g.fillRect(-20, -10, 360, 140); g.save(); g.lineJoin = 'round'; const way = () => { g.moveTo(-20, 116); g.bezierCurveTo(90, 118, 110, 20, 210, 34); g.bezierCurveTo(260, 40, 290, 70, 350, 66); };

@@ -90,7 +90,7 @@
     render(SONGS[go]).then(b => {
       if (no !== turnNo) return;
       const a = ctx(), n = a.createBufferSource(), g = a.createGain(); n.buffer = b; n.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, a.currentTime, 0.25);
-      n.connect(g).connect(musicBus); n.start(); playing = { n, g, name: go };
+      n.connect(g).connect(musicBus); n.start(); playing = { n, g, name: go, seit: a.currentTime, takt: SONGS[go].bpm / 60 };
     }).catch(() => {});
   }
 
@@ -167,9 +167,11 @@
 
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
   addEventListener('pointerdown', () => { if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); });
+  /* Stelle im Lied in Schlägen, für Bilder im Takt; ohne Musik läuft die Uhr weiter. */
+  const takt = () => playing ? (ac.currentTime - playing.seit) * playing.takt : performance.now() / 375;
   root.playSound = sound;
   root.Klang = {
-    sound, music, say, prepare, heard, on, SONGS, render, robot, words, Ansage, get failed() { return failed; }, get playing() { return playing && playing.name; },
+    sound, music, takt, say, prepare, heard, on, SONGS, render, robot, words, Ansage, get failed() { return failed; }, get playing() { return playing && playing.name; },
     set(what, yes) { on[what] = yes; if (what === 'musik') music(); else if (!yes) queue = []; }
   };
 })(window);

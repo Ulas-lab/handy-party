@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert'), { make, rng } = require('./setup');
 const lone = (round = 1) => { const g = make('kart', 2); while (g.round < round || g.phase !== 'play') { if (g.phase === 'play') { for (const id in g.spec.karts) g.spec.karts[id].place = 1; } g.step(0.025); } return [g, g.spec, g.spec.karts, g.spec.track]; };
-const put = (T, t, p, off = 0, v = 0) => { const q = T.at(p, off); Object.assign(t, { x: q[0], y: q[1], a: q[2], p, off, rest: 0, vx: Math.cos(q[2]) * v, vy: Math.sin(q[2]) * v, want: q[2], spin: 0, fall: 0, safe: 0 }); };
+const put = (T, t, p, off = 0, v = 0) => { const q = T.at(p, off); Object.assign(t, { x: q[0], y: q[1], a: q[2], p, off, rest: 0, vx: Math.cos(q[2]) * v, vy: Math.sin(q[2]) * v, want: q[2], lenk: null, spin: 0, fall: 0, safe: 0 }); };
 for (const n of [2, 3, 4]) test(`Karts: ${n} Zufallsspieler fahren alle vier Strecken bis zum Ende`, () => {
   const g = make('kart', n, n * 3), r = rng(n), seen = new Set(); let t = 0, big = 0;
   while (!g.done && t < 1500) { seen.add(g.map().track); assert.equal(Object.keys(g.spec.karts).length, 4); for (const p of g.ids) if (r() < 0.08) g.input(p, { d: Math.floor(r() * 33) - 1, b: r() < 0.3 ? 1 : 0, j: r() < 0.4 ? 1 : 0 }); g.step(0.025); t += 0.025; const s = g.takeSnap(); if (s) { const txt = JSON.stringify(s); big = Math.max(big, txt.length); assert(!/null|NaN/.test(txt), txt); } }
@@ -26,4 +26,14 @@ test('Bande hält auf, ohne Bande stürzt man ab und kommt zurück auf die Strec
 test('Ziel: Reihenfolge gibt Punkte, Rückwärtsfahren zählt keine Runde, nach dem Ersten läuft die Zeit ab', () => {
   const [g, s, k, T] = lone(); put(T, k[2], 3 * T.N - 3, 0, 11); put(T, k[1], 40, 0, 5); put(T, k[101], 30); put(T, k[102], 20); g.run(0.6); assert.equal(k[2].place, 1); assert.equal(g.scores[2], 40); assert.equal(g.phase, 'play'); g.run(15.2); assert.equal(g.phase, 'end'); assert.equal(g.winner, 2); assert.equal(s.result.length, 4); assert(g.scores[1] > 0);
   const [h, , q, U] = lone(); put(U, q[1], 2, 0, 11); q[1].a += Math.PI; q[1].vx *= -1; q[1].vy *= -1; q[1].want = q[1].a; h.run(1); assert(q[1].p < 0 && !q[1].place);
+});
+test('Lenken hinter dem Kart: links, rechts, Lenkhilfe folgt der Straße, Verbindungsabbruch lässt los', () => {
+  const [g, s, k, T] = lone(), t = k[1], i = T.bend.findIndex((b, j) => j > 20 && Math.abs(b) < 0.01); for (const [l, sg] of [[8, 1], [-8, -1]]) { put(T, t, i, 0, 8); g.input(1, { l }); const a = t.a; g.run(0.2); assert(Kit.turn(t.a - a) * sg > 0.3, l + ': ' + Kit.turn(t.a - a)); }
+  for (const l of [NaN, 'x', null, 99, -1e9]) { g.input(1, { l }); assert(Math.abs(t.lenk) <= 1); }
+  const [h, , q, U] = lone(); put(U, q[1], 5, 0, 8); h.input(1, { l: 0 }); const from = q[1].p; h.run(20); assert(q[1].p - from > 250, 'ohne Lenken voran: ' + (q[1].p - from));
+  const off = {}, o = make('kart', 2, 1, off); o.start(); o.input(1, { l: 8 }); off[1] = 1; o.step(0.025); assert.equal(o.spec.karts[1].lenk, 0);
+});
+for (const strecke of [1, 2, 3, 4]) test('Lenken wie ein Kind (grob, spät) schafft Strecke ' + strecke, () => {
+  const [g, s, k, T] = lone(strecke), t = k[1]; let falls = 0, was = 0, zeit = 0; while (!t.place && g.phase === 'play' && zeit < 100) { if (Math.round(zeit * 40) % 8 === 0) { const q = T.at(t.p + 11, 0), d = Kit.turn(Math.atan2(q[1] - t.y, q[0] - t.x) - t.a); g.input(1, { l: Math.abs(d) < 0.12 ? 0 : Math.max(-8, Math.min(8, Math.round(d * 12))) }); } g.step(0.025); zeit += 0.025; if (t.fall && !was) falls++; was = t.fall; }
+  assert(t.p > 1.5 * T.N, 'Runden ' + t.p / T.N); assert(falls <= 3, 'Stürze ' + falls);
 });

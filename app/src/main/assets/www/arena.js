@@ -14,7 +14,7 @@
       this.chips = el.querySelector('.chips'); this.fire = el.querySelector('#fire');
       this.setIcon(this.cl.button);
       el.querySelector('#bar button').append(Looks.svg('zu'));
-      this.el.style.setProperty('--g', this.color(this.room.you));
+      this.el.style.setProperty('--g', this.color(this.room.you)); if (this.cl.start) this.cl.start(el.querySelector('#stage'));
       el.querySelector('#bar button').onclick = o.onQuit;
       const pads = el.querySelector('#pads');
       if (this.cl.control === 'seiten') { const l = this.fire.cloneNode(true); l.className = 'left'; l.lastChild.replaceChildren(Looks.svg('links')); pads.prepend(l); this.left = l; }
@@ -26,7 +26,7 @@
       const frame = () => { if (this.dead) return; this.raf = requestAnimationFrame(frame); this.draw(); };
       frame();
     }
-    destroy() { this.dead = true; Native.action(false); Native.landscape(false); cancelAnimationFrame(this.raf); }
+    destroy() { this.dead = true; if (this.cl.stop) this.cl.stop(); Native.action(false); Native.landscape(false); cancelAnimationFrame(this.raf); }
     setIcon(name) { if (this.iconName !== name) { this.iconName = name; this.fire.lastChild.replaceChildren(Looks.svg(name)); } }
     /* Laufzeit bis zum Gastgeber und zurück; nur beim Mitspieler. */
     funk(ms, netz) { if (!this.funkEl) { this.funkEl = document.createElement('div'); this.funkEl.id = 'funk'; this.chips.after(this.funkEl); } this.funkEl.className = ms > 300 ? 'schlecht' : ms > 150 ? 'lahm' : ''; this.funkEl.textContent = (netz ? ms > 300 ? 'Internet zu langsam: ' : 'Internet ' : 'Funk ') + Math.round(ms) + ' ms'; }
@@ -52,7 +52,7 @@
     }
     onEvent(e) {
       const [k, x, y, size, id] = e;
-      sound(k);
+      sound(k); if (this.cl.onEvent) this.cl.onEvent(this.S, e);
       if (k === 'boom') {
         const col = id ? this.color(id) : '#ffb01f';
         for (let i = 0; i < 26; i++) { const a = Math.random() * 7, v = Math.random() * size * 3.4; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: size * 0.13, t: 0.55, col }); }
@@ -86,6 +86,9 @@
         const wait = 40 - (performance.now() - sentAt);
         if (wait <= 0 || d < 0 || was < 0) go(); else timer = setTimeout(go, wait);
       };
+      // Lenkrad statt Richtung: nur links und rechts zählen, in der Mitte feiner
+      let lastL = 0, sentL = 0, timerL = null;
+      const lenke = l => { if (l === lastL) return; lastL = l; clearTimeout(timerL); const go = () => { sentL = performance.now(); this.o.act({ l: lastL }, true); }, wait = 40 - (performance.now() - sentL); if (wait <= 0 || !l) go(); else timerL = setTimeout(go, wait); };
       const keys = [{ key: 'b', el: this.fire }, ...this.more], held = new Map(); // Finger -> Knopf, falls es mehrere gibt
       const press = (k, on) => { k.el.classList.toggle('on', on); this.o.act({ [k.key]: on ? 1 : 0 }); };
       const setFire = on => { this.fire.classList.toggle('on', on); this.o.act({ b: on ? 1 : 0 }); };
@@ -100,6 +103,7 @@
         this.knob.style.transform = `translate(${x * k}px,${y * k}px)`;
         // Zieht der Daumen weiter hinaus, kommt der Stick mit: Umlenken geht dann ohne langen Rückweg.
         if (len > max * 1.4) { const m = 1 - max * 1.4 / len; sx += x * m; sy += y * m; place(); }
+        if (this.cl.lenk) { const q = Math.max(-1, Math.min(1, x / max)); return lenke(Math.sign(q) * Math.round(Math.pow(Math.abs(q), 1.35) * 8)); }
         if (len < 9) send(-1);
         else if (kind === 'pad') send(four(x, y));
         else {
@@ -126,7 +130,7 @@
       const up = e => {
         if (held.has(e.pointerId)) { press(held.get(e.pointerId), false); held.delete(e.pointerId); }
         if (e.pointerId === fireId) { fireId = null; setFire(false); }
-        if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = this.knob.parentNode.style.transform = ''; this.knob.parentNode.classList.remove('on'); send(-1); } }
+        if (e.pointerId === moveId) { moveId = null; if (kind !== 'swipe') { this.knob.style.transform = this.knob.parentNode.style.transform = ''; this.knob.parentNode.classList.remove('on'); if (this.cl.lenk) lenke(0); else send(-1); } }
       };
       ['pointerup', 'pointercancel'].forEach(k => el.addEventListener(k, up));
     }
@@ -171,7 +175,7 @@
       const { W, H } = this.cl, u = Math.min((cw - 8) / W, (ch - 4) / H), m = S.map;
       this.shake *= 0.86;
       const ox = (cw - W * u) / 2 + (Math.random() - 0.5) * this.shake, oy = (ch - H * u) / 2 + (Math.random() - 0.5) * this.shake;
-      S.t = now; S.you = this.room.you; S.up = this.flipped() ? -1 : 1;
+      S.t = now; S.you = this.room.you; S.name = id => { const p = this.player(id); return p ? p.name.slice(0, 8) : ''; }; S.up = this.flipped() ? -1 : 1;
       S.text = (s, x, y, size, col) => { g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = `italic 900 ${Math.max(6, size * u)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col || '#fff'; if (S.up < 0) { x = W - x; y = H - y; } g.fillText(s, ox + x * u, oy + y * u); g.restore(); };
       S.tag = (id, x, y) => {
         const p = this.player(id), mine = id === this.room.you;
@@ -195,6 +199,7 @@
         }
       }
       // Druckwellen; S.view = Kamera des Spiels, falls es eine hat
+      if (S.raum) this.rings = [], this.sparks = []; // Die 3D-Ansicht hat eigene Funken
       const V = S.view; g.save(); if (V) { g.translate(V.x, V.y); g.scale(V.k, V.k); }
       this.rings = this.rings.filter(r => (r.t += dt / 0.45) < 1);
       for (const r of this.rings) { g.globalAlpha = 1 - r.t; Looks.halo(g, r.x, r.y, r.r * (1.2 + r.t), r.col, 0.7 * (1 - r.t)); g.strokeStyle = '#fff'; g.lineWidth = r.r * 0.12 * (1 - r.t); g.beginPath(); g.arc(r.x, r.y, r.r * (0.3 + 1.5 * Math.sqrt(r.t)), 0, 7); g.stroke(); }

@@ -92,7 +92,9 @@
   function thumb(id) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 240; const g = c.getContext('2d'); g.scale(2, 2);
     g.strokeStyle = 'rgba(140,130,255,.13)'; g.beginPath(); for (let i = 0; i < 320; i += 20) { g.moveTo(i, 0); g.lineTo(i, 120); g.moveTo(0, i); g.lineTo(320, i); } g.stroke();
-    g.translate(118, 4); g.scale(0.78, 0.78); (THUMBS[id] || Games[id].client.thumb)(g); return c;
+    g.translate(118, 4); g.scale(0.78, 0.78); (THUMBS[id] || Games[id].client.thumb)(g);
+    const foto = Games[id].client.foto; if (foto) { const i = new Image(); i.onload = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(i, 0, 0, c.width, c.height); }; i.src = foto; } // bis dahin die Zeichnung
+    return c;
   }
   /* Schwebepanzer; s = Länge. */
   function tank(g, x, y, a, s, col) {

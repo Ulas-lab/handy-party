@@ -1,7 +1,7 @@
 // Testseite mit drei simulierten Handys: node dev/server.js, dann http://localhost:8347
 const { execFile } = require('child_process'), os = require('os');
 const http = require('http'), fs = require('fs'), path = require('path');
-const www = path.join(__dirname, '../app/src/main/assets/www'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const www = path.join(__dirname, '../app/src/main/assets/www'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg' };
 /* Windows-Sprachausgabe als Ersatz für die des Handys. Der Text geht als Umgebungsvariable hinein, nie als Befehl. */
 let no = 0;
 function say(text, r) {

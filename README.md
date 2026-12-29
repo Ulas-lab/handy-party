@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.13**
+Aktuelle Version: **0.14**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -22,7 +22,7 @@ Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Panzer-Duell** (2–8): Schüsse prallen ab, auch auf dich
 - **Tron-Arena** (2–8): Fahr in keine Spur
 - **Bomben-Labyrinth** (2–8): Kisten sprengen, Gegner erwischen
-- **Turbo-Karts** (2–4): Rennen von oben mit Drift, Turbo und sechs Items auf vier Strecken
+- **Turbo-Karts** (2–4): 3D-Rennen mit Drift, Turbo und sechs Items auf vier Strecken; die Kulisse wächst im Takt der Musik
 - **Kopfüber-Crash** (2–4): Fahr über die Decke, wirf alle aufs Dach
 - **Weltraum-Jagd** (2–4): Laser, Asteroiden, Schwarzes Loch
 - **Neon-Hockey** (2–4): Schütz dein Tor
@@ -60,6 +60,8 @@ Jedes Spiel hat eigene Retro-Musik, und ein Roboter sagt Sieger und Verlierer an
 Aufbau in `app/src/main/assets/www`: `room.js` (Raum, Gastgeber rechnet alles), `games/match.js` (Runden und Punkte),
 `games/*.js` (je ein Spiel mit Regeln, Computergegner und Zeichnung), `games/brett.js` und `tisch.js` (Ablauf und Ansicht der Brettspiele), `arena.js` (Bild und Steuerung der Actionspiele), `klang.js` (Musik, Geräusche, Stimme), `ui.js` (Bildschirme, Verbindung).
 Ein neues Spiel ist eine neue Datei in `games/`, eingetragen in `index.html`.
+
+Turbo-Karts in 3D: `games/kart3d.js` zeichnet, `3d/three.js` ist ein Auszug aus [three.js](https://threejs.org) (MIT-Lizenz, Bauanleitung in `dev/drei/three-auszug.js`), die Fahrer in `3d/fahrer.js` stammen aus dem Paket „Adventurers“ von [KayKit](https://kaylousberg.com) (CC0). Kann ein Handy kein 3D, erscheint die Strecke von oben; ist es zu langsam, spart das Spiel von selbst Leuchten, Schatten und Auflösung.
 
 ## Neue Version veröffentlichen
 

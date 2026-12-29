@@ -1,8 +1,8 @@
 {
-  "code": 17,
-  "name": "0.16",
-  "notes": "Kopfüber-Crash hat jetzt acht verschiedene Bahnen, und die Arenen der Kristall-Bande sind größer.",
-  "size": 3457987,
-  "sha256": "002b778d23a3ecac69f5e10917a26fc292ca82ec245a960ff7d83b463b0f9bff",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/813279c10e22c3e939e5cd8497c1760adb0b7ded/Handy-Party.apk"
+  "code": 18,
+  "name": "0.17",
+  "notes": "Diebe im Museum: leise schleichen oder laut rennen. Der Wächter sieht Schallwellen statt Pfeile.",
+  "size": 3450019,
+  "sha256": "f59ddd838808574b3835906fcbdcb5a1cb97d6b3c2ffe359a15580dfee37a63d",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/8ea3288804391ee8c42a087373d49a82b5699c0a/Handy-Party.apk"
 }

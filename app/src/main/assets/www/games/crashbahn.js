@@ -1,7 +1,7 @@
 /* Die Bahnen von Kopfüber-Crash. Eine Bahn besteht aus geschlossenen Linien: außen die Halle, innen Inseln, auf denen man auch fahren kann. */
 (function (root) {
   'use strict';
-  const W = 18, H = 10, B = 0.35, L = B, R = W - B, T = B, U = H - B;
+  const K = 1.25, W = 18, H = 10, B = 0.35, L = B, R = W - B, T = B, U = H - B;
   /* Vieleck mit runden Ecken [x, y, Radius], im Uhrzeigersinn (auf dem Bildschirm). Ergibt Punkte mit Richtung nach innen; bei Inseln nach außen. */
   function linie(ecken, insel) {
     const out = [], n = ecken.length, s = insel ? -1 : 1;
@@ -26,6 +26,8 @@
     { name: 'Sanduhr', tip: 'Zwei Kammern, eine Enge!', kante: '#a56bff', himmel: ['#160a38', '#3a1a78', '#7a3aa8'], linien: [linie([[L, T, 2.4], [5.2, T, 2.2], [8.2, 2.9, 1.8], [9.8, 2.9, 1.8], [12.8, T, 2.2], [R, T, 2.4], [R, U, 2.4], [12.8, U, 2.2], [9.8, 7.5, 1.8], [8.2, 7.5, 1.8], [5.2, U, 2.2], [L, U, 2.4]])], balken: [], motor: 1.3, turbo: [[3.6, U], [14.4, U]] },
     { name: 'Flipper', tip: 'Die Kugeln schleudern dich weg!', kante: '#c6ff3d', himmel: ['#101c08', '#28450e', '#5a7a14'], linien: [halle(3.2)], balken: [{ x: 5, y: 4.2, l: 0, r: 0.62, kick: 5 }, { x: 13, y: 4.2, l: 0, r: 0.62, kick: 5 }, { x: 9, y: 5.4, l: 0, r: 0.62, kick: 5, hub: 1.3 }], turbo: [[9, U]] }
   ];
+  // Gezeichnet sind die Bahnen auf 18 mal 10 Felder; gespielt wird K-mal so groß, die Autos bleiben gleich.
+  for (const b of BAHNEN) { b.linien.forEach(l => l.forEach(q => { q.x *= K; q.y *= K; })); b.balken.forEach(q => { for (const k of ['x', 'y', 'l', 'r', 'hub']) if (q[k]) q[k] *= K; }); if (b.turbo) b.turbo = b.turbo.map(q => q.map(v => v * K)); }
   /* Nächster Punkt der Bahn: d Abstand (innen positiv), n Richtung von der Bahn weg. */
   function wand(bahn, x, y) {
     let best = null;
@@ -40,6 +42,6 @@
   /* Balken zur Zeit t: Enden und Mitte */
   const balken = (bahn, t) => bahn.balken.map(b => { const a = (b.dreh || 0) * t, y = b.y + (b.hub || 0) * Math.sin(t * 1.1), c = Math.cos(a) * b.l, s = Math.sin(a) * b.l; return { x: b.x, y, x0: b.x - c, y0: y - s, x1: b.x + c, y1: y + s, r: b.r, dreh: b.dreh || 0, kick: b.kick || 0 }; });
   /* Höhe, auf der ein Auto bei x unten auf der Bahn steht */
-  const boden = (bahn, x) => { let y = H; while (y > 1 && wand(bahn, x, y).d < 0.42) y -= 0.01; return y; };
-  root.Crashbahn = { W, H, BAHNEN, wand, balken, boden };
+  const boden = (bahn, x) => { let y = H * K; while (y > 1 && wand(bahn, x, y).d < 0.42) y -= 0.01; return y; };
+  root.Crashbahn = { K, W: W * K, H: H * K, BAHNEN, wand, balken, boden };
 })(globalThis);

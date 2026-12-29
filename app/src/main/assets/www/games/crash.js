@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
   const { f, turn, clamp } = Kit;
-  const { W, H, BAHNEN, balken, boden } = root.Crashbahn, UP = 0.42, R = 0.5, LIE = 3, HURRY = 30;
+  const { K, W, H, BAHNEN, balken, boden } = root.Crashbahn, Q = Math.sqrt(K), // größere Bahn: Tempo wächst mit der Wurzel, dann reicht der Schwung genauso weit nach oben
+    UP = 0.42, R = 0.5, LIE = 3, HURRY = 22;
   const KINDS = ['tempo', 'schild'];
   const lean = n => Math.atan2(n.nx, -n.ny); // Drehung eines Autos, das hier auf den Rädern steht
 
@@ -11,14 +12,14 @@
     let cars, items, nextItem, bahn, nr, G, uhr; const stapel = [], wall = (x, y) => Crashbahn.wand(bahn, x, y);
     const living = () => m.ids.filter(id => m.alive.has(id) && !cars[id].out);
     // Jeder Sturz verkürzt die Zeit beim nächsten Mal; ab HURRY wird es für alle knapper.
-    const lieTime = t => Math.max(0.5, LIE - t.falls * 0.55 - Math.max(0, m.time - HURRY) * 0.08);
+    const lieTime = t => Math.max(0.5, LIE - t.falls * 0.55 - Math.max(0, m.time - HURRY) * 0.1);
 
     function fly(t, vx, vy, w) { t.mode = 1; t.vx = vx; t.vy = vy; t.w = w; t.air = 0; }
     const speed = t => { if (t.mode === 1) return [t.vx, t.vy]; const n = wall(t.x, t.y); return [-n.ny * t.v, n.nx * t.v]; };
     function rock(t, d) { // Auf dem Dach: abwechselnd links und rechts tippen schaukelt auf.
       if (t.mode !== 2 || d < 0 || d === t.last) return;
-      t.last = d; t.swing += 0.13; t.kick = d === 1 ? 1 : -1;
-      if (t.swing >= 1) { t.lock = 1.05 / Math.sqrt(G / 12); { const n = wall(t.x, t.y), k = Math.sqrt(G / 12); fly(t, n.nx * 3, -6.4 * k, Math.PI * t.kick * k); }; t.safe = 1.2; }
+      t.last = d; t.swing += 0.15; t.kick = d === 1 ? 1 : -1;
+      if (t.swing >= 1) { t.lock = 1.05 / Math.sqrt(G / 12); { const n = wall(t.x, t.y), k = Math.sqrt(G / 12); fly(t, n.nx * 3, -6.4 * k, Math.PI * t.kick * k); }; t.safe = 2.1; t.auf = true; } // Schutz bis gut eine Sekunde nach der Landung
     }
 
     function think(id, t, level, dt) {
@@ -47,7 +48,7 @@
       else if (low) t.d = c.rng() < 0.7 ? (dx > 0 ? 1 : 3) : (dx > 0 ? 3 : 1);
       if (level < 2 && c.rng() < [0.22, 0.06][level]) t.d = [-1, 1, 3][m.int(0, 2)];
       // Über dem Gegner von der Decke fallen lassen.
-      if (level && !low && t.y < 5 && Math.abs(dx) < 1.5 && foe.y > t.y + 3 && c.rng() < 0.5) t.d = t.v > 0 ? 3 : 1;
+      if (level && !low && t.y < H / 2 && Math.abs(dx) < 1.5 && foe.y > t.y + 3 && c.rng() < 0.5) t.d = t.v > 0 ? 3 : 1;
     }
 
     function crash(ia, ib) {
@@ -56,17 +57,17 @@
       const shove = (t, s) => { t.x += nx * s; t.y += ny * s; const n = wall(t.x, t.y); if (n.d < UP) { t.x += n.nx * (UP - n.d); t.y += n.ny * (UP - n.d); } };
       shove(a, -gap / 2); shove(b, gap / 2);
       if (rel <= 0) return;
-      if (rel < 3.2) { // Nur geschubst
+      if (rel < 3.6) { // Nur geschubst
         for (const [t, v, s] of [[a, vb, -1], [b, va, 1]]) if (t.mode === 0) { const n = wall(t.x, t.y); t.v = (v[0] * -n.ny + v[1] * n.nx) * 0.8; } else { t.vx += nx * s * rel * 0.6; t.vy += ny * s * rel * 0.6; }
         return;
       }
       c.emit(['boom', a.x + dx / 2, a.y + dy / 2, 0.55, 0]);
       const hit = (id, t, s, power, soft) => {
-        if (t.safe > 0) return;
+        if (t.safe > 0) return; t.auf = false;
         if (t.shield) { t.shield = false; t.safe = 0.8; c.emit(['clang', t.x, t.y]); return; }
         c.emit(['hit', t.x, t.y, id]); t.safe = 0.25;
         const n = wall(t.x, t.y), jump = 3 + power * (soft ? 0.25 : 0.42), v = t.mode ? [t.vx * 0.3, t.vy * 0.3] : [n.nx * jump, n.ny * jump];
-        const side = Math.sign(nx * s) || 1, w = side * clamp(1.6 + power * (soft ? 0.18 : 0.36), 2, 6.5) * (1 + Math.min(0.3, m.time * 0.006));
+        const side = Math.sign(nx * s) || 1, w = side * clamp(1.6 + power * (soft ? 0.17 : 0.33), 2, 6.5) * (1 + Math.min(0.3, m.time * 0.006));
         if (t.mode === 2) { t.v += nx * s * power * 0.6 * (-n.ny || 1); return; }
         fly(t, v[0] + nx * s * power * 0.55, v[1] + Math.min(0, ny * s * power * 0.4), w); t.lock = soft ? 0.3 : 0.5 + Math.min(0.6, m.time * 0.012); // kurz nicht steuerbar
       };
@@ -78,7 +79,7 @@
 
     function bauen(i) {
       nr = i; bahn = BAHNEN[nr]; G = 12 * (bahn.g || 1); uhr = c.rng() * 5; cars = {}; items = []; nextItem = 5;
-      const spots = { 2: [3.6, W - 3.6], 3: [3.4, W / 2, W - 3.4], 4: [3.2, 6.6, W - 6.6, W - 3.2] }[m.ids.length], k = m.int(0, 3);
+      const spots = { 2: [3.6 * K, W - 3.6 * K], 3: [3.4 * K, W / 2, W - 3.4 * K], 4: [3.2 * K, 6.6 * K, W - 6.6 * K, W - 3.2 * K] }[m.ids.length], k = m.int(0, 3);
       m.ids.forEach((id, i) => { const x = spots[(i + k) % spots.length]; cars[id] = { x, y: boden(bahn, x), a: 0, v: 0, vx: 0, vy: 0, w: 0, mode: 0, falls: 0, d: -1, face: x < W / 2 ? 1 : -1, last: 0, swing: 0, kick: 0, lie: 0, lock: 0, safe: 0, fast: 0, shield: false, wait: 0, plan: 0 }; cars[id].a = lean(wall(x, cars[id].y)); });
     }
 
@@ -97,21 +98,23 @@
           if (id in m.bots) think(id, t, m.bots[id], dt);
           const go = t.d === 1 ? 1 : t.d === 3 ? -1 : 0; t.safe -= dt; t.fast -= dt; t.lock -= dt;
           if (t.mode === 0) {
-            const n = wall(t.x, t.y), top = t.fast > 0 ? 15 : 11.5;
+            const n = wall(t.x, t.y), top = (t.fast > 0 ? 15 : 11.5) * Q;
             // An der Wand zieht der Motor schwächer: ohne Anlauf kommt man nicht bis zur Decke.
             t.v += go * (Math.sign(go) !== Math.sign(t.v) ? 17 : t.fast > 0 ? 17 : 10) * (bahn.motor || 1) * (1 - 0.25 * Math.abs(n.nx)) * dt + n.nx * G * dt; // Fahrtrichtung (-ny, nx): Schwerkraftanteil ist nx
-            t.v *= Math.exp(-(go ? 0.12 : 0.7) * dt); if (Math.abs(t.v) > top) t.v -= Math.sign(t.v) * Math.min(Math.abs(t.v) - top, (t.pfeil > -1.5 ? 4 : 99) * dt);
+            t.v *= Math.exp(-(go ? 0.12 : 0.7) / Q * dt); if (Math.abs(t.v) > top) t.v -= Math.sign(t.v) * Math.min(Math.abs(t.v) - top, (t.pfeil > -1.5 ? 4 : 99) * dt);
             t.x += -n.ny * t.v * dt; t.y += n.nx * t.v * dt;
-            for (const p of bahn.turbo || []) if (Math.hypot(t.x - p[0], t.y - p[1]) < 1) { if (!(t.pfeil > 0)) c.emit(['turbo', t.x, t.y]); t.pfeil = 0.5; t.v = clamp(t.v + Math.sign(t.v || t.face) * 45 * dt, -15, 15); } t.pfeil -= dt;
+            for (const p of bahn.turbo || []) if (Math.hypot(t.x - p[0], t.y - p[1]) < 1) { if (!(t.pfeil > 0)) c.emit(['turbo', t.x, t.y]); t.pfeil = 0.5; t.v = clamp(t.v + Math.sign(t.v || t.face) * 45 * dt, -15 * Q, 15 * Q); } t.pfeil -= dt;
             const q = wall(t.x, t.y), weg = turn(Math.atan2(q.ny, q.nx) - Math.atan2(n.ny, n.nx)), biegung = weg / (t.v * dt || 1); t.x += q.nx * (UP - q.d); t.y += q.ny * (UP - q.d); t.a = lean(q);
             if (Math.abs(t.v) > 0.6) t.face = Math.sign(t.v);
             // Zu langsam für die Decke: abfallen.
             if (biegung > 0.04 && t.v * t.v * biegung > Math.max(0, -q.ny * G) + 3) { fly(t, -q.ny * t.v + q.nx * 0.5, q.nx * t.v + q.ny * 0.5, t.v * biegung * 0.35); t.lock = 0.4; } // Über die Kuppe hinaus: abheben
-            else if (q.ny > 0.12 && Math.abs(t.v) < (1 + 4.2 * q.ny) * Math.sqrt(G / 12)) fly(t, -q.ny * t.v + q.nx, q.nx * t.v + q.ny, 0);
+            else if (q.ny > 0.12 && Math.abs(t.v) < (1 + 4.2 * q.ny) * Q * Math.sqrt(G / 12)) fly(t, -q.ny * t.v + q.nx, q.nx * t.v + q.ny, 0);
           } else if (t.mode === 1) {
             t.air += dt;
             if (t.lock <= 0) t.w += clamp(go * 6 - t.w, -(go ? 15 : 2.5) * dt, (go ? 15 : 2.5) * dt);
             t.vy += G * dt; t.vx += go * 1.5 * dt; t.a = turn(t.a + t.w * dt); t.x += t.vx * dt; t.y += t.vy * dt;
+            // Nach dem Aufrappeln hilft das Auto beim Aufsetzen mit.
+            if (t.auf && t.safe > 0 && t.vy > 0) { const n = wall(t.x, t.y); if (n.ny < -0.5) { t.w *= Math.exp(-6 * dt); t.a = turn(t.a + turn(lean(n) - t.a) * Math.min(1, 7 * dt)); } }
             // Hindernisse in der Luft: Autos prallen ab, drehende Flügel schlagen zu.
             for (const b of stangen) { const ex0 = b.x1 - b.x0, ey0 = b.y1 - b.y0, k = clamp(((t.x - b.x0) * ex0 + (t.y - b.y0) * ey0) / (ex0 * ex0 + ey0 * ey0 || 1), 0, 1), bx = b.x0 + ex0 * k, by = b.y0 + ey0 * k, ex = t.x - bx, ey = t.y - by, l = Math.hypot(ex, ey) || 0.01, o = b.r + R - l;
               if (o > 0) { const nx = ex / l, ny = ey / l, v = (t.vx + b.dreh * (by - b.y)) * nx + (t.vy - b.dreh * (bx - b.x)) * ny; t.x += nx * o; t.y += ny * o; if (v < 0) { const z = b.kick - 1.7 * v; t.vx += z * nx; t.vy += z * ny; if (Math.abs(nx) < 0.5) t.vx += (t.x < b.x ? -1 : 1) * 1.2; t.w += (c.rng() - 0.5) * 5; if (v < -2 || b.kick > 1) c.emit(['clang', t.x, t.y]); } } }
@@ -139,12 +142,12 @@
         }
         const ids = living();
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (Math.hypot(cars[ids[i]].x - cars[ids[j]].x, cars[ids[i]].y - cars[ids[j]].y) < 1.3) crash(ids[i], ids[j]);
-        if ((nextItem -= dt) <= 0) { nextItem = 7; const p = [[9, 4], [1.2, 5], [W - 1.2, 5], [9, 1.2], [5, boden(bahn, 5) - 0.4], [W - 5, boden(bahn, W - 5) - 0.4], [3.5, 2.5], [W - 3.5, 2.5]][m.int(0, 7)]; if (items.length < 2 && wall(p[0], p[1]).d > 0.7 && !items.some(i => i.x === p[0] && i.y === p[1])) items.push({ x: p[0], y: p[1], k: c.rng() < 0.6 ? 0 : 1 }); }
+        if ((nextItem -= dt) <= 0) { nextItem = 7; const p = [[W / 2, 4 * K], [1.2, H / 2], [W - 1.2, H / 2], [W / 2, 1.2], [5 * K, boden(bahn, 5 * K) - 0.4], [W - 5 * K, boden(bahn, W - 5 * K) - 0.4], [3.5 * K, 2.5 * K], [W - 3.5 * K, 2.5 * K]][m.int(0, 7)]; if (items.length < 2 && wall(p[0], p[1]).d > 0.7 && !items.some(i => i.x === p[0] && i.y === p[1])) items.push({ x: p[0], y: p[1], k: c.rng() < 0.6 ? 0 : 1 }); }
         // Nach 75 s gewinnt, wer am seltensten auf dem Dach lag.
         if (m.time > 75) { const l = living(), low = Math.min(...l.map(id => cars[id].falls)), tie = l.every(id => cars[id].falls === low); for (const id of l) if (tie || cars[id].falls > low) m.kill(id); }
       },
       map: () => ({ nr }),
-      snap: () => ({ w: f(uhr), p: living().map(id => { const t = cars[id]; return [id, f(t.x), f(t.y), f(t.a), t.face, t.mode, f(t.mode === 2 ? t.lie : 0), t.fast > 0 ? 1 : 0, t.shield ? 1 : 0, f(t.swing), t.d === -1 ? 0 : 1]; }), i: items.map(i => [i.x, i.y, i.k]) }),
+      snap: () => ({ w: f(uhr), p: living().map(id => { const t = cars[id]; return [id, f(t.x), f(t.y), f(t.a), t.face, t.mode, f(t.mode === 2 ? t.lie : 0), t.fast > 0 ? 1 : 0, t.shield ? 1 : t.auf && t.safe > 0 ? 2 : 0, f(t.swing), t.d === -1 ? 0 : 1]; }), i: items.map(i => [i.x, i.y, i.k]) }),
       get cars() { return cars; }, get wall() { return wall; }, get nr() { return nr; }
     };
   });
@@ -165,6 +168,7 @@
   const HUE = ['#ffb01f', '#28e7ff'];
   /* Hintergrund je Bahn; wird nur einmal gezeichnet und steht still. */
   function kulisse(k, nr, bahn) {
+    const W = Crashbahn.W / K, H = Crashbahn.H / K; k.scale(K, K); // gezeichnet auf 18 mal 10 Felder
     let q; const z = (n, fn) => { for (let i = 0; i < n; i++) fn(Math.random() * W, Math.random() * H, i); }, kreis = (x, y, r, c) => { k.fillStyle = c; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); };
     if (nr === 0 || nr === 5 || nr === 7) { // Halle mit Scheinwerfern und Publikum
       for (const [x, d, col] of [[4, 3.3, COLORS[1]], [W - 4, -3.3, COLORS[2]], [W / 2, 0, bahn.kante]]) { q = k.createLinearGradient(0, 0.35, 0, 7.5); q.addColorStop(0, col + '55'); q.addColorStop(1, col + '00'); k.fillStyle = q; k.beginPath(); poly(k, [[x - 0.2, 0.35], [x + 0.2, 0.35], [x + d + 2, 7.5], [x + d - 2, 7.5]]); k.fill(); }
@@ -202,13 +206,14 @@
         o.h.push(p[5] === 0 ? [p[1] - ux * 0.32, p[2] - uy * 0.32] : null); if (o.h.length > (p[7] ? 40 : 24)) o.h.shift();
         Looks.neon(g, col, p[7] ? 0.14 : 0.07, () => o.h.forEach((q, i) => { if (q) o.h[i - 1] && Math.hypot(q[0] - o.h[i - 1][0], q[1] - o.h[i - 1][1]) < 1.2 ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }));
         car(g, p[1], p[2], p[3], 1, col, p[4], p[10] || p[7] ? (p[7] ? 1.1 : 0.45) + 0.15 * Math.sin(S.t / 25) : 0, o.roll);
-        if (p[8]) Looks.neon(g, '#28e7ff', 0.06, () => g.arc(p[1], p[2], 1.15, 0, 7), true);
+        if (p[8] === 1) Looks.neon(g, '#28e7ff', 0.06, () => g.arc(p[1], p[2], 1.15, 0, 7), true);
+        if (p[8] === 2) { g.globalAlpha = 0.45 + 0.35 * Math.sin(S.t / 70); Looks.neon(g, '#ffffff', 0.05, () => g.arc(p[1], p[2], 1.1, 0, 7), true); g.globalAlpha = 1; } // gerade aufgestanden: kurz geschützt
         const mine = p[0] === S.you;
         if (p[5] === 2) {
           const y = p[2] - 1.75; Looks.halo(g, p[1], y, 1.1, col, 0.6); g.fillStyle = '#0a0916'; g.beginPath(); g.arc(p[1], y, 0.6, 0, 7); g.fill();
           g.lineWidth = 0.15; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(p[1], y, 0.6, 0, 7); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(p[1], y, 0.6, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, p[6] / LIE)); g.stroke();
           S.text(String(Math.ceil(p[6])), p[1], y, 0.65);
-          if (mine) { S.text('Links! Rechts! Links!', W / 2, 2, 0.75, '#ffb01f'); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W / 2 - 2.5, 2.6, 5, 0.22); g.fillStyle = '#c6ff3d'; g.fillRect(W / 2 - 2.5, 2.6, 5 * Math.min(1, p[9]), 0.22); }
+          if (mine) { S.text('Links! Rechts! Links!', W / 2, 2.4, 0.95, '#ffb01f'); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W / 2 - 3, 3.1, 6, 0.28); g.fillStyle = '#c6ff3d'; g.fillRect(W / 2 - 3, 3.1, 6 * Math.min(1, p[9]), 0.28); }
           else S.tag(p[0], p[1], y - 0.95);
         } else { const side = Math.abs(ux) > 0.7; S.tag(p[0], p[1] + (side ? (p[1] < W / 2 ? 1.5 : -1.5) : 0), p[2] + (side ? 0 : p[2] < 2 ? 1.25 : -1.15)); }
       }

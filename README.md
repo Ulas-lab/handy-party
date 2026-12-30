@@ -5,7 +5,7 @@ Alleine geht es auch, gegen Computergegner in drei Stärken.
 
 ## [⬇ Handy-Party.apk herunterladen](https://github.com/Ulas-lab/handy-party/raw/main/Handy-Party.apk)
 
-Aktuelle Version: **0.22**
+Aktuelle Version: **0.23**
 
 1. Auf dem Android-Handy auf den Link tippen und die Datei öffnen.
 2. Falls Android fragt: Installieren aus dieser Quelle erlauben.
@@ -33,7 +33,7 @@ Alle im **Querformat**, nur die Lava-Flucht spielt ihr hochkant.
 - **Bomben-Labyrinth** (2–8): Kisten sprengen, Gegner erwischen; wer raus ist, wirft als Geist vom Rand schwache Bomben
 - **Kristall-Bande** (2–4): 3D-Arena, zwei gegen zwei; vier Helden mit eigenem Super, zehn Kristalle holen und zwölf Sekunden festhalten, im Gras verstecken
 - **Turbo-Karts** (2–4): 3D-Rennen mit Drift, Turbo und sechs Items auf vier Strecken
-- **Kopfüber-Crash** (2–4): Fahr über die Decke, wirf alle aufs Dach; acht Bahnen von der Achterbahn bis zum Mondkrater, jede Runde eine andere
+- **Kopfüber-Crash** (2–4): Fahr über die Decke, wirf alle aufs Dach; acht Bahnen von der Achterbahn bis zum Mondkrater, jede Runde eine andere; fünf Fahrzeuge und acht Items, die verrückten erst in späteren Runden
 - **Weltraum-Jagd** (2–4): Laser, Asteroiden, Schwarzes Loch
 - **Neon-Hockey** (2–4): Schütz dein Tor
 - **Sumo-Kugeln** (2–4): Rempel alle von der Plattform

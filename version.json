@@ -1,8 +1,8 @@
 {
-  "code": 22,
-  "name": "0.21",
-  "notes": "Kopfüber-Crash füllt jetzt den ganzen Bildschirm",
-  "size": 3470523,
-  "sha256": "3b62db1833f1d0820d759bbeb53943b33e7e4fa3e62a77e9c9a57fc55fb43f97",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/d1a04366846ebc6f3f9a82fd854fa1cda64bc225/Handy-Party.apk"
+  "code": 23,
+  "name": "0.22",
+  "notes": "Kopfüber-Crash: überall links oder rechts tippen, nichts verdeckt mehr das Spielfeld",
+  "size": 3471375,
+  "sha256": "93fbc004b7132411de3f28d8049912117fd93175505909b4d1ea001444e0ab6c",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/0fc97b3b5182f097f1d5297090dc49e52cb577d4/Handy-Party.apk"
 }

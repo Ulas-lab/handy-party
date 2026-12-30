@@ -299,4 +299,11 @@ button.pink{background:var(--pink);color:#fff}
 #play.ganz.quer #stage{inset:0}#play.ganz #bar{position:relative;z-index:1;height:0;padding:0;overflow:visible;pointer-events:none}
 #play.ganz .chips{position:absolute;top:34px;left:60px;right:60px;justify-content:center;opacity:.7}#play.ganz #funk{position:absolute;top:60px;left:0;right:0;text-align:center}
 #play.ganz #bar button{position:absolute;top:3px;right:3px;min-width:34px;min-height:34px;height:34px;padding:0;display:grid;place-items:center;pointer-events:auto;opacity:.85}
-#play.ganz #fire,#play.ganz .left{opacity:.26;bottom:24px;transition:opacity .15s}#play.ganz #fire.on,#play.ganz .left.on{opacity:.6}
+#play.ganz #fire,#play.ganz .left{width:40px;height:64px;font-size:34px;top:44%;bottom:auto;right:4px;margin-top:-32px;background:none;clip-path:none;color:#fff;opacity:.38;transition:opacity .15s}#play.ganz .left{right:auto;left:4px}#play.ganz #fire.on,#play.ganz .left.on{opacity:1;color:var(--g)}
+#play.ganz.zeigt #fire,#play.ganz.zeigt .left{opacity:0}
+.half{position:absolute;top:0;bottom:0;width:50%;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#fff;font-style:italic}.half.l{left:0;align-items:flex-start;padding-left:34px}.half.r{right:0;align-items:flex-end;padding-right:34px}.half>*{width:88px;text-align:center}
+.half>*{opacity:0;transition:opacity .35s;filter:drop-shadow(0 2px 5px #000)}.half .ico{height:58px;color:var(--g)}.half b{font-size:20px;font-weight:900}.half small{font-size:13px;line-height:1.15;font-weight:700;width:88px;text-align:center}
+.half::before,.half::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .35s}.half::before{background:var(--g)}.half.r::before{border-left:2px dashed #fff}.half::after{transition-duration:.12s}
+.half.l::after{background:linear-gradient(90deg,var(--g),transparent 9%)}.half.r::after{background:linear-gradient(270deg,var(--g),transparent 9%)}.half.on::after{opacity:.75}
+.zeigt .half::before{opacity:.09}.zeigt .half .ico{opacity:.9}.zeigt.erste .half::before{opacity:.17}.zeigt.erste .half>*{opacity:1}.zeigt .half.on::before{opacity:.35}
+.tippring{position:fixed;z-index:2;width:92px;height:92px;margin:-46px;border-radius:50%;border:4px solid var(--g);pointer-events:none;animation:tippring .4s ease-out forwards}@keyframes tippring{from{transform:scale(.45);opacity:1}to{transform:scale(1.25);opacity:0}}

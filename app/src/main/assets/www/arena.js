@@ -23,7 +23,7 @@
       this.el.style.setProperty('--g', this.color(this.room.you)); if (this.cl.start) this.cl.start(el.querySelector('#stage'), o.act);
       el.querySelector('#bar button').onclick = o.onQuit;
       const pads = el.querySelector('#pads');
-      if (this.cl.control === 'seiten') { const l = this.fire.cloneNode(true); l.className = 'left'; l.lastChild.replaceChildren(Looks.svg('links')); pads.prepend(l); this.left = l; }
+      if (this.cl.control === 'seiten') { const l = this.fire.cloneNode(true); l.className = 'left'; l.lastChild.replaceChildren(Looks.svg('links')); pads.prepend(l); this.left = l; if (this.cl.ganz) this.haelften(pads); }
       else pads.insertAdjacentHTML('afterbegin', this.cl.control === 'swipe' ? '<div id="swipe">' + (this.cl.quer ? 'Wische auf dieser Hälfte zum Lenken' : 'Wische irgendwo in die Richtung, in die du fahren willst') + '</div>' : '<div id="stick"><i></i></div>');
       // Weitere Knöpfe neben dem großen: [Taste, Symbol]
       this.more = (this.cl.extra || []).map(([key, icon]) => { const b = document.createElement('div'); b.className = 'extra ' + key; b.append(Looks.svg(icon)); pads.append(b); return { key, el: b }; });
@@ -55,6 +55,7 @@
       const fresh = !this.S || this.S.map.round !== m.round;
       if (fresh) { this.snaps = []; this.S = { snap: null, color: id => this.color(id) }; }
       this.S.map = m; this.mapAt = performance.now();
+      if (this.halb) { this.el.classList.toggle('zeigt', m.phase === 'count'); this.el.classList.toggle('erste', m.round === 1); }
       if (this.cl.onMap) this.cl.onMap(this.S);
       this.bar();
     }
@@ -160,10 +161,15 @@
     }
 
     /* Zwei Knöpfe statt Stick: linke Bildschirmhälfte links (3), rechte rechts (1); der zuletzt gedrückte gilt. */
+    /* Beide Bildhälften als Tippfläche: beim Countdown groß gezeigt, beim Tippen leuchtet der Rand. */
+    haelften(pads) {
+      this.halb = [['l', 'links', 'Links'], ['r', 'rechts', 'Rechts']].map(([k, icon, wort]) => { const h = document.createElement('div'), t = document.createElement('b'), z = document.createElement('small'); h.className = 'half ' + k; t.textContent = wort; z.textContent = 'Hier überall tippen'; h.append(Looks.svg(icon), t, z); pads.prepend(h); return h; });
+    }
+    tippring(e) { const r = document.createElement('div'); r.className = 'tippring'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; setTimeout(() => r.remove(), 420); this.el.append(r); }
     sides(el) {
       const down = new Map();
-      const tell = () => { const d = [...down.values()].pop() || -1; this.left.classList.toggle('on', d === 3); this.fire.classList.toggle('on', d === 1); if (d !== this.side) { this.side = d; this.o.act({ d }, true); } };
-      el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down.set(e.pointerId, e.clientX < innerWidth / 2 ? 3 : 1); tell(); });
+      const tell = () => { const d = [...down.values()].pop() || -1; this.left.classList.toggle('on', d === 3); this.fire.classList.toggle('on', d === 1); if (this.halb) this.halb.forEach((h, i) => h.classList.toggle('on', d === (i ? 1 : 3))); if (d !== this.side) { this.side = d; this.o.act({ d }, true); } };
+      el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down.set(e.pointerId, e.clientX < innerWidth / 2 ? 3 : 1); tell(); if (this.halb) this.tippring(e); });
       ['pointerup', 'pointercancel'].forEach(k => el.addEventListener(k, e => { if (down.delete(e.pointerId)) tell(); }));
     }
     /* Bild auf dem Kopf, damit zu zweit jeder sein Tor links hat (Hockey). */

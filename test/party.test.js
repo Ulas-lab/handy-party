@@ -50,7 +50,7 @@ test('Museum: Rundenwechsel übernimmt das Tempo, Rütteln verkürzt und lärmt 
 test('Museum: voller Sack bringt neuen Rauch, jeder zweite Fang neues Licht', () => {
   const g = make('diebe', 2); g.start(); const s = g.spec, men = s.men, q = s.museum; for (const i in men) if (i > 100) men[i].jail = 999; Object.assign(men[1], { x: 27, y: 20.5 }); men[2].used = true; const bring = b => { b.forEach(i => s.have[i] = false); men[2].bag = b; men[2].x = q.exits[0][0]; men[2].y = q.exits[0][1]; g.run(0.05); };
   bring([1]); assert(men[2].used); bring([2, 3]); assert(!men[2].used); assert(g.events.some(e => e[0] === 'neu' && e[1] === 2));
-  men[1].used = true; for (let k = 0; k < 2; k++) { assert(men[1].used); Object.assign(men[1], { x: 20, y: 10.2, a: 0, cool: 0, slow: 0 }); Object.assign(men[2], { x: 21.2, y: 10.2, jail: 0, safe: 0 }); g.input(1, { b: 1 }); g.run(0.4); assert(men[2].jail > 0); } assert(!men[1].used);
+  men[1].used = true; for (let k = 0; k < 2; k++) { assert(men[1].used); Object.assign(men[1], { x: 20, y: 10.2, a: 0, slow: 0 }); Object.assign(men[2], { x: 20.8, y: 10.2, jail: 0, safe: 0 }); g.run(0.05); assert(men[2].jail > 0); } assert(!men[1].used);
 });
 
 /* Alle Menschen führen Befehle aus, die ihnen zugerufen werden; warte = Sekunden bis zum Drücken. */

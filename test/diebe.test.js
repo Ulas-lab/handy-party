@@ -23,11 +23,12 @@ test('Diebe: stehen bleiben klaut, laufen nicht, der Ausgang bringt Punkte', () 
   Object.assign(t, { x: x + 0.5, y: y - 0.5 }); g.run(1.2); assert(t.work > 0.3 && s.have[i]); g.run(1.4); assert(!s.have[i]); assert.deepEqual(t.bag, [i]); const bell = () => g.events.some(e => e[0] === 'alarm'); assert(!bell(), 'Alarm kommt später'); Object.assign(t, { x: 27, y: 24.5 }); g.run(3.2); assert(bell());
   Object.assign(t, { x: s.museum.exits[0][0], y: s.museum.exits[0][1] }); g.run(0.1); assert.equal(g.scores[2], 10); assert.equal(s.out, 1); assert.equal(t.bag.length, 0);
 });
-test('Wächter: packt nur vor sich, Beute kommt zurück, Dieb setzt aus; Rauch schützt', () => {
-  const [g, s, men] = calm(), [w, t] = [men[1], men[2]], set = () => { Object.assign(w, { x: 20, y: 10.2, a: 0, cool: 0, slow: 0 }); Object.assign(t, { x: 18.6, y: 10.2, jail: 0, safe: 0 }); };
-  s.have[0] = false; t.bag = [0]; set(); g.input(1, { b: 1 }); g.run(0.4); assert.equal(t.jail, 0, 'hinter ihm');
-  set(); t.x = 21.3; t.used = false; g.input(2, { s: 1 }); g.run(0.05); g.input(1, { b: 1 }); g.run(0.4); assert.equal(t.jail, 0, 'im Rauch');
-  g.run(5); set(); t.x = 21.3; g.input(1, { b: 1 }); g.run(0.4); assert(t.jail > 0); assert(s.have[0]); assert.equal(t.bag.length, 0); assert.equal(g.scores[1], 10); g.run(12.2); assert.equal(t.jail, 0); assert(t.safe > 0);
+test('Wächter: Berühren genügt, ohne Knopf und aus jeder Richtung, Beute kommt zurück; Rauch und Schonzeit schützen', () => {
+  const [g, s, men] = calm(), [w, t] = [men[1], men[2]], set = x => { Object.assign(w, { x: 20, y: 10.2, a: 0, slow: 0 }); Object.assign(t, { x, y: 10.2, jail: 0, safe: 0 }); };
+  s.have[0] = false; t.bag = [0]; set(21.2); g.run(0.1); assert.equal(t.jail, 0, 'daneben ist nicht berührt'); set(20.9); t.safe = 1; g.run(0.1); assert.equal(t.jail, 0, 'Schonzeit');
+  set(21.2); g.input(2, { s: 1 }); g.run(0.05); t.x = 20.9; g.run(0.1); assert.equal(t.jail, 0, 'im Rauch'); t.x = 23; g.run(5);
+  set(19.1); g.step(0.025); assert(t.jail > 0, 'auch von hinten'); assert(s.have[0]); assert.equal(t.bag.length, 0); assert.equal(g.scores[1], 10); g.run(12.2); assert.equal(t.jail, 0); assert(t.safe > 0);
+  assert(s.light === 0); g.input(1, { b: 1 }); g.run(0.1); assert(s.light > 0, 'der große Knopf macht Licht'); assert(w.used);
 });
 test('Sicht: Kegel, Wände und Säulen verdecken, Licht zeigt alles nur einmal', () => {
   const [g, s, men] = calm(), [w, t] = [men[1], men[2]]; Object.assign(w, { x: 24, y: 18.5, a: 0 }); Object.assign(t, { x: 29.5, y: 18.5 }); assert(s.sees(1, 2)); w.a = Math.PI; assert(!s.sees(1, 2)); w.a = -Math.PI / 2; Object.assign(t, { x: 20, y: 4 }); w.x = 20;
@@ -46,7 +47,7 @@ test('Großer Schatz: nur mit leerem Sack, sofort Alarm, langsam, 50 Punkte und 
   Object.assign(t, { x: s.museum.exits[2][0], y: s.museum.exits[2][1] }); g.run(0.1); assert.equal(g.scores[2], 50); assert.equal(s.out, 3);
 });
 test('Schleichen ist lautlos und langsam, Gehen leise, Rennen laut, für Diebe und Wächter', () => {
-  const [g, s, men] = calm(), los = (id, w, b) => { const t = men[id]; Object.assign(t, { x: 25.7, y: 20.5, vx: 0, vy: 0, a: 0, power: 1 }); const x = t.x; if (id === 2) g.input(2, { b }); g.input(id, w ? { d: 0, w } : { d: 0 }); g.run(0.4); const o = [t.x - x, t.loud]; g.input(id, { d: -1 }); g.run(0.2); assert.equal(t.loud, 0, 'steht still'); return o; };
+  const [g, s, men] = calm(), los = (id, w, b) => { const t = men[id]; Object.assign(men[3 - id], { x: 3, y: 34 }); Object.assign(t, { x: 25.7, y: 20.5, vx: 0, vy: 0, a: 0, power: 1 }); const x = t.x; if (id === 2) g.input(2, { b }); g.input(id, w ? { d: 0, w } : { d: 0 }); g.run(0.4); const o = [t.x - x, t.loud]; g.input(id, { d: -1 }); g.run(0.2); assert.equal(t.loud, 0, 'steht still'); return o; };
   for (const id of [1, 2]) { const l = [1, 4, 5, 8].map(w => los(id, w, 0)); assert.deepEqual(l.map(q => q[1]), [0, 0, 1, 2]); for (let i = 1; i < 4; i++) assert(l[i][0] > l[i - 1][0]); assert.deepEqual(los(id, 0, 0)[1], 2, 'ohne Angabe volles Tempo'); assert.equal(los(id, 99, 0)[1], 2); }
   const lauf = los(2, 8, 1); assert.equal(lauf[1], 3); assert(lauf[0] > los(2, 8, 0)[0]);
 });

@@ -225,7 +225,7 @@
           this.fire.firstChild.style.height = this.cl.energy ? (1 - this.cl.energy(S, mine)) * 100 + '%' : '0';
           this.setIcon((this.cl.label && this.cl.label(S, mine)) || this.cl.button);
           // Zusatzknöpfe können je nach Rolle ein anderes Symbol zeigen und verbraucht sein: {Taste: [Symbol, verbraucht]}
-          const more = this.cl.more && this.cl.more(S, mine); if (more) for (const k of this.more) { const [name, used] = more[k.key]; if (k.name !== name) { k.name = name; k.el.replaceChildren(Looks.svg(name)); } k.el.classList.toggle('leer', used); }
+          const more = this.cl.more && this.cl.more(S, mine); if (more) for (const k of this.more) { const [name, used] = more[k.key]; if (k.name !== name) { k.name = name; k.el.style.display = name ? '' : 'none'; if (name) k.el.replaceChildren(Looks.svg(name)); } k.el.classList.toggle('leer', used); }
         }
       }
       // Druckwellen; S.view = Kamera des Spiels, falls es eine hat

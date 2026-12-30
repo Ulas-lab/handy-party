@@ -1,9 +1,9 @@
-/* Diebe im Museum: Einer ist Wächter mit Taschenlampe, die anderen tragen im Dunkeln Beute hinaus. Wer gepackt wird, sitzt im Käfig, bis ihn ein anderer Dieb berührt. Jeder ist reihum Wächter. */
+/* Diebe im Museum: Einer ist Wächter mit Taschenlampe, die anderen tragen im Dunkeln Beute hinaus. Wen der Wächter berührt, der sitzt im Käfig, bis ihn ein anderer Dieb berührt. Jeder ist reihum Wächter. */
 (function (root) {
   'use strict';
   const { f, turn, dir, clamp } = Kit;
   const RW = 11, RH = 9, NX = 5, NY = 4, MW = RW * NX, MH = RH * NY, R = 0.4, TIME = 90, GOAL = 16, FULL = 2, TEAM = 3;
-  const REACH = 10.5, HALF = 0.42, NEAR = 1.7, JAIL = 12, LIGHT = 3, SMOKE = 2.6, LATE = 3, BIG = 4, FREE = 2.2, HEAR = [0, 6, 10, 16], BELL = 18, SNEAK = 4, KLIRR = 16; // HEAR: so weit trägt der Schall je Lautstärke, KLIRR: so weit das Rütteln am Käfig, BELL: so weit der Alarm, SNEAK: bis zu diesem Tempo (1 bis 8) lautlos; LATE: so viele Sekunden nach dem Klauen geht der Alarm los
+  const REACH = 10.5, HALF = 0.42, NEAR = 1.7, JAIL = 12, LIGHT = 3, SMOKE = 2.6, LATE = 3, BIG = 4, FREE = 2.2, HEAR = [0, 6, 10, 16], BELL = 18, SNEAK = 4, KLIRR = 16, TOUCH = 0.95; // HEAR: so weit trägt der Schall je Lautstärke, KLIRR: so weit das Rütteln am Käfig, BELL: so weit der Alarm, SNEAK: bis zu diesem Tempo (1 bis 8) lautlos; TOUCH: so nah am Wächter ist man gefangen; LATE: so viele Sekunden nach dem Klauen geht der Alarm los
   const STEP = [1, -1, MW, -MW], SLOTS = [[2, 2], [8, 2], [2, 6], [8, 6], [5, 4]], WORTH = [20, 10, 10, 10, 50], COUNT = [1, 1, 1, 1, 3]; // Krone, Diamant, Vase, Maske, großer Schatz; COUNT: zählt fürs Ziel
 
   /* Eintritt eines Strahls in ein Rechteck [x, y, b, h], Infinity = vorbei. */
@@ -94,8 +94,8 @@
     // ---------- Computergegner ----------
     function thinkGuard(t, level) {
       const prey = thieves().map(id => men[id]).filter(q => free(q) && sees(t, q)).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
-      t.w = 8;
-      if (prey) { t.goal = [prey.x + prey.vx * 0.2 * level, prey.y + prey.vy * 0.2 * level]; t.hot = m.time; t.look = 0; if (Math.hypot(prey.x - t.x, prey.y - t.y) < [1.7, 1.8, 2][level]) { t.want = Math.atan2(prey.y - t.y, prey.x - t.x); if (Math.abs(turn(t.want - t.a)) < 0.6 && c.rng() < [0.6, 0.72, 0.95][level]) t.tapB = 0.15; return; } }
+      t.w = level ? 8 : 6; // der leichte Wächter ist langsamer
+      if (prey) { t.goal = [prey.x + prey.vx * 0.2 * level, prey.y + prey.vy * 0.2 * level]; t.hot = m.time; t.look = 0; if (Math.hypot(prey.x - t.x, prey.y - t.y) < 2) { t.spin = null; t.want = Math.atan2(t.goal[1] - t.y, t.goal[0] - t.x); return; } }
       else if (clues.length) { const k = clues.filter(q => level !== 1 || q.loud).sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0]; if (k && Math.hypot(k.x - t.x, k.y - t.y) < [18, 20, 26][level]) { t.goal = [k.x, k.y]; t.hot = m.time; } }
       clues = [];
       if (level && !t.used && m.time > 20 && m.time - t.hot > 5) t.tapS = 0.15;
@@ -135,7 +135,7 @@
 
     function move(id, t, dt) {
       const boss = id === guard, bot = id > 100 ? 1 : id in m.bots ? m.bots[id] : -1;
-      for (const k of ['cool', 'grab', 'slow', 'tapB', 'tapS', 'safe']) t[k] = Math.max(0, t[k] - dt);
+      for (const k of ['grab', 'slow', 'tapS', 'safe']) t[k] = Math.max(0, t[k] - dt);
       if (t.jail > 0) {
         // Am Gitter rütteln: Krach lockt den Wächter weg von den anderen und verkürzt die Strafe um 1 s, höchstens alle 2 s.
         t.shake = Math.max(0, t.shake - dt); if (bot > 0 && !t.shake && c.rng() < dt * 0.25 * bot && Math.hypot(men[guard].x - t.x, men[guard].y - t.y) > 10) t.rattle = true;
@@ -144,12 +144,11 @@
       }
       if (bot >= 0 && (t.wait -= dt) <= 0) { t.wait = t.pause = [0.36, 0.22, 0.13][bot] * (0.8 + c.rng() * 0.4); if (boss) thinkGuard(t, bot); else thinkThief(t, bot); }
       if (t.tapS > 0 && !t.used) { t.used = true; t.tapS = 0; if (boss) { light = LIGHT; c.emit(['licht', f(t.x), f(t.y)]); } else { clouds.push({ x: t.x, y: t.y, left: 4.5 }); c.emit(['drop', f(t.x), f(t.y)]); } }
-      if (boss && t.tapB > 0 && t.cool <= 0) { t.tapB = 0; t.cool = 1.3; t.grab = 0.28; c.emit(['wurf', f(t.x), f(t.y)]); }
       const going = t.want !== null, fast = !boss && t.run && going && t.power > 0 && !t.empty;
       if (fast) { if ((t.power -= dt / 3.2) <= 0) { t.power = 0; t.empty = true; } } else { t.power = Math.min(1, t.power + dt / 5); if (t.power > 0.25) t.empty = false; }
       t.loud = !going ? 0 : fast ? 3 : t.w > 6 ? 2 : t.w > SNEAK ? 1 : 0;
       let v = boss ? 0.7 + 0.55 * t.w : (fast ? 6.1 : 0.6 + 0.45 * t.w) * (big(t) ? 0.78 : 1 - 0.07 * t.bag.length); if (t.slow > 0 || boss && hidden(t)) v *= 0.45;
-      let a = t.want; if (t.grab > 0) { a = t.a; v = 8.5; if (t.grab - dt <= 0) t.slow = 0.45; }
+      const a = t.want;
       const gx = a === null ? 0 : Math.cos(a) * v, gy = a === null ? 0 : Math.sin(a) * v, k = 1 - Math.exp(-dt * 16);
       t.vx += (gx - t.vx) * k; t.vy += (gy - t.vy) * k; t.x += t.vx * dt; t.y += t.vy * dt;
       const face = a === null ? t.spin : a; if (face != null) t.a = turn(t.a + clamp(turn(face - t.a), -dt * 7.5, dt * 7.5));
@@ -178,14 +177,14 @@
         grid = Array.from({ length: MW * MH }, (_, i) => solid.some(r => Math.hypot(clamp(cx(i), r[0], r[0] + r[2]) - cx(i), clamp(cy(i), r[1], r[1] + r[3]) - cy(i)) < R));
         have = map.loot.map(() => true); clouds = []; clues = []; bells = []; light = 0; out = 0; caught = 0; men = {};
         npc = Array.from({ length: Math.max(0, TEAM + 1 - n) }, (_, i) => 101 + i);
-        const make = (x, y, a) => ({ x, y, a, vx: 0, vy: 0, want: null, run: false, bag: [], got: 0, work: 0, power: 1, empty: false, seen: null, loud: 0, w: 8, jail: 0, safe: 0, cool: 0, grab: 0, slow: 0, tapB: 0, tapS: 0, shake: 0, rattle: false, used: false, wait: c.rng() * 0.3, pause: 0.2, goal: null, hot: 0, look: 0, spin: null, flee: 0, aim: -1 });
+        const make = (x, y, a) => ({ x, y, a, vx: 0, vy: 0, want: null, run: false, bag: [], got: 0, work: 0, power: 1, empty: false, seen: null, loud: 0, w: 8, jail: 0, safe: 0, grab: 0, slow: 0, tapS: 0, shake: 0, rattle: false, used: false, wait: c.rng() * 0.3, pause: 0.2, goal: null, hot: 0, look: 0, spin: null, flee: 0, aim: -1 });
         men[guard] = make(MW / 2, MH / 2 + 2, 0);
         [...m.ids.filter(id => id !== guard), ...npc].forEach((id, i) => { const e = map.exits[i % 4]; men[id] = make(e[0], e[1], i % 2 ? Math.PI : 0); });
       },
       input(id, a) {
         const t = men[id], live = m.phase === 'play'; if ('d' in a) { t.want = dir(a.d); t.w = Number.isInteger(a.w) ? clamp(a.w, 1, 8) : 8; }
         if (t.jail > 0) { if ((a.b || a.s) && live) t.rattle = true; return; }
-        if ('b' in a) { if (id === guard) { if (a.b && live) t.tapB = 0.2; } else t.run = !!a.b && live; }
+        if ('b' in a) { if (id === guard) { if (a.b && live) t.tapS = 0.2; } else t.run = !!a.b && live; }
         if (a.s && live) t.tapS = 0.2;
       },
       sim(dt) {
@@ -195,14 +194,14 @@
         const ids = thieves(), g = men[guard]; move(guard, g, dt); for (const id of ids) move(id, men[id], dt);
         for (const id of ids) {
           const t = men[id]; if (!t.jail && Math.hypot(t.x - g.x, t.y - g.y) < Math.max(HEAR[t.loud], big(t) ? 9 : 0) && c.rng() < dt * 3) clues.push({ x: t.x, y: t.y, loud: true });
-          if (g.grab > 0 && free(t) && !hidden(t)) { const d = Math.hypot(t.x - g.x, t.y - g.y); if (d < 1.25 && (d < 0.85 || Math.abs(turn(Math.atan2(t.y - g.y, t.x - g.x) - g.a)) < 1) && clear(vis, g.x, g.y, t.x, t.y)) { grab(id, t); g.grab = 0; g.slow = 0.3; break; } }
+          if (free(t) && !hidden(t) && Math.hypot(t.x - g.x, t.y - g.y) < TOUCH && clear(vis, g.x, g.y, t.x, t.y)) { grab(id, t); g.grab = 0.35; g.slow = 0.3; } // Berühren genügt; grab: so lange greifen die Hände im Bild
         }
         if (clues.length > 12) clues = clues.slice(-12);
         if (out >= GOAL) finish(true); else if (m.time >= TIME) finish(false);
       },
       map: () => ({ ...map, guard, goal: GOAL }),
       snap: () => ({
-        p: [guard, ...thieves()].map(id => { const t = men[id]; return [id, f(t.x), f(t.y), f(t.a), t.bag.length, (t.jail > 0 ? 2 : 0) + (t.safe > 0 ? 4 : 0) + (t.grab > 0 ? 8 : 0) + (t.used ? 16 : 0) + (big(t) ? 32 : 0) + (t.jail > 0 ? 0 : t.loud * 64), f(id === guard ? 1 - t.cool / 1.3 : t.power), f(Math.min(1, t.jail > 0 ? t.jail : t.work)), Math.ceil(t.jail)]; }),
+        p: [guard, ...thieves()].map(id => { const t = men[id]; return [id, f(t.x), f(t.y), f(t.a), t.bag.length, (t.jail > 0 ? 2 : 0) + (t.safe > 0 ? 4 : 0) + (t.grab > 0 ? 8 : 0) + (t.used ? 16 : 0) + (big(t) ? 32 : 0) + (t.jail > 0 ? 0 : t.loud * 64), f(id === guard ? t.used ? 0 : 1 : t.power), f(Math.min(1, t.jail > 0 ? t.jail : t.work)), Math.ceil(t.jail)]; }),
         l: have.map(q => q ? 1 : 0).join(''), k: clouds.map(q => [f(q.x), f(q.y), f(q.left)]), z: Math.ceil(TIME - m.time), o: out, e: f(light)
       }),
       get men() { return men; }, get have() { return have; }, get guard() { return guard; }, get museum() { return map; }, get out() { return out; }, get light() { return light; }, sees: (a, b) => sees(men[a], men[b])
@@ -261,14 +260,14 @@
 
   const client = {
     W: 24, H, full: true, delay: 60, angle: 3, control: 'stick', pace: true, button: 'tempo', extra: [['s', 'rauch']], edge: '#ffb01f', open: true, quer: true,
-    hint: S => S.map.guard === S.you ? 'Du bist der Wächter: Achte auf Schallwellen!' : S.map.ids.includes(S.you) ? 'Du bist Dieb: Beute zum grünen Ausgang, leise schleichen!' : 'Du schaust zu',
-    label: (S, p) => p[0] === S.map.guard ? 'hand' : p[5] & 2 ? 'gitter' : 'tempo', still: ['gitter', 'neu'],
+    hint: S => S.map.guard === S.you ? 'Du bist der Wächter: Berühre die Diebe, um sie zu fangen!' : S.map.ids.includes(S.you) ? 'Du bist Dieb: Beute zum grünen Ausgang, leise schleichen!' : 'Du schaust zu',
+    label: (S, p) => p[0] === S.map.guard ? 'lampe' : p[5] & 2 ? 'gitter' : 'tempo', still: ['gitter', 'neu'],
     onEvent(S, e) {
       if (e[0] === 'neu') { if (e[1] === S.you) { S.frisch = performance.now(); playSound('dran'); Native.vibrate(40); } return; }
       if (e[0] !== 'gitter' || !S || !S.old) return; const now = performance.now(), me = S.old.find(p => p[0] === S.you), d = me ? Math.hypot(e[1] - me[1], e[2] - me[2]) : 0; if (d > KLIRR && S.map.alive.includes(S.you)) return;
       playSound('gitter', 0.3 + 0.7 * (1 - d / KLIRR)); (S.noise = S.noise || []).push({ id: e[3], x: e[1], y: e[2], at: now, r: KLIRR, v: 13, l: 3 }); S.klirr = now; if (e[3] === S.you) Native.vibrate(60);
     },
-    more: (S, p) => ({ s: [p[0] === S.map.guard ? 'lampe' : 'rauch', !!(p[5] & 16)] }),
+    more: (S, p) => ({ s: [p[0] === S.map.guard ? '' : 'rauch', !!(p[5] & 16)] }),
     energy: (S, p) => clamp(p[6], 0, 1),
     outcome: S => S.map.stolen ? ['Die Diebe gewinnen!', '#c6ff3d'] : ['Der Wächter gewinnt!', '#ffb01f'],
     onMap(S) { if (!S.lit) { S.lit = paint(S.map, true); S.dark = paint(S.map, false); S.vis = [...S.map.walls, ...S.map.pillars]; } },
@@ -280,11 +279,14 @@
       if (mine && S.old && mine[0] !== S.map.guard) { const q = S.old.find(p => p[0] === S.you); if (q && mine[4] > q[4]) { playSound('pick'); Native.vibrate(40); } }
       if (out.length) S.freed = { me: out.some(p => p[0] === S.you), at: now };
       S.old = s.p;
-      /* Schallwellen: Jeder sieht und hört nur, was bis zu ihm trägt, dazu die eigenen. */
-      const spy = !mine || !S.map.alive.includes(S.you), S0 = S.step = S.step || {}, far = (x, y) => mine ? Math.hypot(x - mine[1], y - mine[2]) : 0;
+      /* Geräusche: Jeder hört nur, was bis zu ihm trägt. Kreise gibt es sparsam: selten, klein und nie von anderen Dieben, die man ohnehin nicht fürchtet. */
+      const spy = !mine || !S.map.alive.includes(S.you), S0 = S.step = S.step || {}, S1 = S.ring = S.ring || {}, chef = !!mine && mine[0] === S.map.guard, far = (x, y) => mine ? Math.hypot(x - mine[1], y - mine[2]) : 0;
       for (const p of s.p) {
         const l = p[5] >> 6, d = far(p[1], p[2]); if (!l || now - (S0[p[0]] || 0) < [0, 560, 420, 300][l] || !spy && d > HEAR[l]) continue;
-        S0[p[0]] = now; const boot = p[0] === S.map.guard; S.noise.push({ id: p[0], x: p[1], y: p[2], at: now, r: HEAR[l], v: 13, l, boot }); if (!spy) playSound(boot ? 'stiefel' : 'schritt', p === mine ? 0.12 * l : 0.35 + 0.65 * (1 - d / HEAR[l]));
+        S0[p[0]] = now; const boot = p[0] === S.map.guard, own = p === mine; if (!spy) playSound(boot ? 'stiefel' : 'schritt', own ? 0.12 * l : 0.35 + 0.65 * (1 - d / HEAR[l]));
+        if (spy || !own && !chef && !boot || now - (S1[p[0]] || 0) < (own ? 2400 : 1500)) continue;
+        // Ist die Quelle nicht im Bild, läuft der Kreis bis zum Hörer, sonst bleibt er klein.
+        const weit = !own && (Math.abs(p[1] - mine[1]) > 11 || Math.abs(p[2] - mine[2]) > 5); S1[p[0]] = now; S.noise.push({ id: p[0], x: p[1], y: p[2], at: now, r: own ? 0.8 + l * 0.5 : weit ? HEAR[l] : 1.5 + l, v: own ? 2.5 : weit ? 11 : 4.5, l, boot, zart: own ? 0.25 : 0.45 });
       }
       if (S.alarm && S.alarm !== S.rang) { S.rang = S.alarm; const q = S.alarm, r = q.k === BIG ? 70 : BELL; if (spy || far(q.x, q.y) < r) S.noise.push({ id: 0, x: q.x, y: q.y, at: now, r, v: q.k === BIG ? 28 : 13, l: 3 }); }
       S.noise = S.noise.filter(q => (now - q.at) / 1000 * q.v < q.r);
@@ -317,9 +319,9 @@
       for (const p of s.p) if (p[5] & 32) shine(g, p[1], p[2], T);
       if (over && k < 0.6) for (const p of s.p) if (p[0] !== m.guard && !(p[5] & 2)) Looks.neon(g, col(p[0]), 0.16, () => g.arc(p[1], p[2], 1.1, 0, 7));
       if (S.alarm && T - S.alarm.at < 2500) Looks.halo(g, S.alarm.x, S.alarm.y, 2.4, '#ff3d3d', 0.5 + 0.4 * Math.sin(T / 70));
-      for (const q of S.noise || []) { // drei Ringe, die sich ausbreiten und dabei verblassen
-        const d = (T - q.at) / 1000 * q.v; if (d < 0 || d > q.r) continue; g.save(); g.strokeStyle = q.boot ? WARM : q.id ? col(q.id) : '#ff3d3d'; g.lineCap = 'round'; if (q.boot) { g.lineCap = 'butt'; g.setLineDash([0.55, 0.35]); } // Stiefel des Wächters: gestrichelt
-        for (let i = 0; i < 3; i++) { const o = d - i * 0.55; if (o < 0.45) continue; g.globalAlpha = (1 - d / q.r) * (0.95 - i * 0.28); g.lineWidth = 0.07 + 0.04 * q.l; g.beginPath(); g.arc(q.x, q.y, o, 0, 7); g.stroke(); } g.restore();
+      for (const q of S.noise || []) { // ein dünner Kreis, der sich ausbreitet und dabei verblasst
+        const d = (T - q.at) / 1000 * q.v; if (d < 0.45 || d > q.r) continue; g.save(); g.strokeStyle = q.boot ? WARM : q.id ? col(q.id) : '#ff3d3d'; if (q.boot) g.setLineDash([0.55, 0.35]); // Stiefel des Wächters: gestrichelt
+        g.globalAlpha = (1 - d / q.r) * (q.zart || 0.5); g.lineWidth = 0.07; g.beginPath(); g.arc(q.x, q.y, d, 0, 7); g.stroke(); g.restore();
       }
       for (const q of s.k) { g.globalAlpha = Math.min(1, q[2]) * (boss ? 1 : 0.42); for (let i = 0; i < 9; i++) { const a = i * 2.4 + T / 2600, r = i ? SMOKE * 0.55 : 0; g.fillStyle = i % 2 ? '#4b4470' : '#5d5688'; g.beginPath(); g.arc(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r, SMOKE * 0.5, 0, 7); g.fill(); } g.globalAlpha = 1; }
       if (G && S.gsee > 0) { g.globalAlpha = S.gsee; watch(g, G[1], G[2], G[3], G[5] & 8, col(G[0])); g.globalAlpha = 1; }
@@ -346,6 +348,7 @@
       else if (S.freed && T - S.freed.at < 2200) say(boss ? 'Käfig aufgebrochen!' : S.freed.me ? 'Du bist befreit, lauf!' : 'Befreit!', boss ? '#fff' : '#c6ff3d', boss ? '#e02f3f' : undefined);
       else if (s.e > 0) say('Licht an!', '#07060f', WARM);
       else if ((boss || S.alarm && S.alarm.k === BIG) && S.alarm && T - S.alarm.at < 2200) say(NAMES[S.alarm.k], '#fff', '#e02f3f');
+      else if (boss && s.z > TIME - 8) say('Berühre die Diebe, um sie zu fangen!', '#ffb01f');
       else if (!boss && me[5] & 32) say('Du hast den Schatz! Raus hier!', '#c6ff3d');
       else if (!boss && me[4] >= FULL) say('Sack voll, ab zum Ausgang!', '#c6ff3d');
       else if (!boss && shut) say('Berühr den Käfig, dann ist er offen', '#ff9fc4');

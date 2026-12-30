@@ -1,8 +1,8 @@
 {
-  "code": 24,
-  "name": "0.23",
-  "notes": "Kopfüber-Crash: fünf Fahrzeuge zur Wahl und sechs neue Items, von Bananen bis Kopfüber-Welt",
-  "size": 3477547,
-  "sha256": "7c637c25899ccf8099888b89a5ecca09fc8b91b2dcc2a4406e4401debc612583",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/838c5a628bba4e8085e1abc6ac39f4b2e71fcc9b/Handy-Party.apk"
+  "code": 25,
+  "name": "0.24",
+  "notes": "Kristall-Bande: größere Karten, Kristalle werfen, Team-Super und zwei neue Modi, Banden-Ball und Letzter Held. Museum: Der Wächter fängt durch Berühren, weniger Geräuschkreise.",
+  "size": 3583943,
+  "sha256": "2bbbb55ca74c880c8e64ac4b66560dc7168c9092b739f0a84a016734b560d8c2",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/c3babe34bebe4b3907884cd9d430485d07e8aaa9/Handy-Party.apk"
 }

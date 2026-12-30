@@ -1,8 +1,8 @@
 {
-  "code": 21,
-  "name": "0.20",
-  "notes": "Kopfüber-Crash: größere Bahnen, nach dem Aufrappeln kurz geschützt",
-  "size": 3470139,
-  "sha256": "fc0f13a106746b158449c597ddc0004d545d165e3b28c281d8459a6f32c7026c",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/aba8e98c6389bbc4e26d8008743c8efbea2e72be/Handy-Party.apk"
+  "code": 22,
+  "name": "0.21",
+  "notes": "Kopfüber-Crash füllt jetzt den ganzen Bildschirm",
+  "size": 3470523,
+  "sha256": "3b62db1833f1d0820d759bbeb53943b33e7e4fa3e62a77e9c9a57fc55fb43f97",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/d1a04366846ebc6f3f9a82fd854fa1cda64bc225/Handy-Party.apk"
 }

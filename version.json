@@ -1,8 +1,8 @@
 {
-  "code": 23,
-  "name": "0.22",
-  "notes": "Kopfüber-Crash: überall links oder rechts tippen, nichts verdeckt mehr das Spielfeld",
-  "size": 3471375,
-  "sha256": "93fbc004b7132411de3f28d8049912117fd93175505909b4d1ea001444e0ab6c",
-  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/0fc97b3b5182f097f1d5297090dc49e52cb577d4/Handy-Party.apk"
+  "code": 24,
+  "name": "0.23",
+  "notes": "Kopfüber-Crash: fünf Fahrzeuge zur Wahl und sechs neue Items, von Bananen bis Kopfüber-Welt",
+  "size": 3477547,
+  "sha256": "7c637c25899ccf8099888b89a5ecca09fc8b91b2dcc2a4406e4401debc612583",
+  "url": "https://raw.githubusercontent.com/Ulas-lab/handy-party/838c5a628bba4e8085e1abc6ac39f4b2e71fcc9b/Handy-Party.apk"
 }

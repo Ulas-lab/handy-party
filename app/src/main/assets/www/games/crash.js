@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const { f, turn, clamp } = Kit;
-  const { K, W, H, BAHNEN, balken, boden } = root.Crashbahn, Q = Math.sqrt(K), // größere Bahn: Tempo wächst mit der Wurzel, dann reicht der Schwung genauso weit nach oben
+  const { K, KX, W, H, BAHNEN, balken, boden } = root.Crashbahn, Q = Math.sqrt(K), // größere Bahn: Tempo wächst mit der Wurzel, dann reicht der Schwung genauso weit nach oben
     UP = 0.42, R = 0.5, LIE = 3, HURRY = 22;
   const KINDS = ['tempo', 'schild'];
   const lean = n => Math.atan2(n.nx, -n.ny); // Drehung eines Autos, das hier auf den Rädern steht
@@ -79,7 +79,7 @@
 
     function bauen(i) {
       nr = i; bahn = BAHNEN[nr]; G = 12 * (bahn.g || 1); uhr = c.rng() * 5; cars = {}; items = []; nextItem = 5;
-      const spots = { 2: [3.6 * K, W - 3.6 * K], 3: [3.4 * K, W / 2, W - 3.4 * K], 4: [3.2 * K, 6.6 * K, W - 6.6 * K, W - 3.2 * K] }[m.ids.length], k = m.int(0, 3);
+      const spots = { 2: [3.6 * KX, W - 3.6 * KX], 3: [3.4 * KX, W / 2, W - 3.4 * KX], 4: [3.2 * KX, 6.6 * KX, W - 6.6 * KX, W - 3.2 * KX] }[m.ids.length], k = m.int(0, 3);
       m.ids.forEach((id, i) => { const x = spots[(i + k) % spots.length]; cars[id] = { x, y: boden(bahn, x), a: 0, v: 0, vx: 0, vy: 0, w: 0, mode: 0, falls: 0, d: -1, face: x < W / 2 ? 1 : -1, last: 0, swing: 0, kick: 0, lie: 0, lock: 0, safe: 0, fast: 0, shield: false, wait: 0, plan: 0 }; cars[id].a = lean(wall(x, cars[id].y)); });
     }
 
@@ -142,7 +142,7 @@
         }
         const ids = living();
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (Math.hypot(cars[ids[i]].x - cars[ids[j]].x, cars[ids[i]].y - cars[ids[j]].y) < 1.3) crash(ids[i], ids[j]);
-        if ((nextItem -= dt) <= 0) { nextItem = 7; const p = [[W / 2, 4 * K], [1.2, H / 2], [W - 1.2, H / 2], [W / 2, 1.2], [5 * K, boden(bahn, 5 * K) - 0.4], [W - 5 * K, boden(bahn, W - 5 * K) - 0.4], [3.5 * K, 2.5 * K], [W - 3.5 * K, 2.5 * K]][m.int(0, 7)]; if (items.length < 2 && wall(p[0], p[1]).d > 0.7 && !items.some(i => i.x === p[0] && i.y === p[1])) items.push({ x: p[0], y: p[1], k: c.rng() < 0.6 ? 0 : 1 }); }
+        if ((nextItem -= dt) <= 0) { nextItem = 7; const p = [[W / 2, 4 * K], [1.2, H / 2], [W - 1.2, H / 2], [W / 2, 1.2], [5 * KX, boden(bahn, 5 * KX) - 0.4], [W - 5 * KX, boden(bahn, W - 5 * KX) - 0.4], [3.5 * KX, 2.5 * K], [W - 3.5 * KX, 2.5 * K]][m.int(0, 7)]; if (items.length < 2 && wall(p[0], p[1]).d > 0.7 && !items.some(i => i.x === p[0] && i.y === p[1])) items.push({ x: p[0], y: p[1], k: c.rng() < 0.6 ? 0 : 1 }); }
         // Nach 75 s gewinnt, wer am seltensten auf dem Dach lag.
         if (m.time > 75) { const l = living(), low = Math.min(...l.map(id => cars[id].falls)), tie = l.every(id => cars[id].falls === low); for (const id of l) if (tie || cars[id].falls > low) m.kill(id); }
       },
@@ -168,20 +168,20 @@
   const HUE = ['#ffb01f', '#28e7ff'];
   /* Hintergrund je Bahn; wird nur einmal gezeichnet und steht still. */
   function kulisse(k, nr, bahn) {
-    const W = Crashbahn.W / K, H = Crashbahn.H / K; k.scale(K, K); // gezeichnet auf 18 mal 10 Felder
+    const W = Crashbahn.W / K, H = Crashbahn.H / K, M = W / 2, B = W / 18; k.scale(K, K); // gezeichnet auf 10 Felder Höhe, M = Mitte
     let q; const z = (n, fn) => { for (let i = 0; i < n; i++) fn(Math.random() * W, Math.random() * H, i); }, kreis = (x, y, r, c) => { k.fillStyle = c; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); };
     if (nr === 0 || nr === 5 || nr === 7) { // Halle mit Scheinwerfern und Publikum
       for (const [x, d, col] of [[4, 3.3, COLORS[1]], [W - 4, -3.3, COLORS[2]], [W / 2, 0, bahn.kante]]) { q = k.createLinearGradient(0, 0.35, 0, 7.5); q.addColorStop(0, col + '55'); q.addColorStop(1, col + '00'); k.fillStyle = q; k.beginPath(); poly(k, [[x - 0.2, 0.35], [x + 0.2, 0.35], [x + d + 2, 7.5], [x + d - 2, 7.5]]); k.fill(); }
       for (let r = 0; r < 5; r++) for (let x = -0.2; x < W; x += 0.45) { const y = 4 + r * 0.63 + Math.random() * 0.15, o = (r & 1) * 0.2; k.globalAlpha = 0.12 + r * 0.035; k.fillStyle = COLORS[Math.floor(Math.random() * 5)]; k.beginPath(); k.arc(x + o, y, 0.15, 0, 7); k.fill(); k.fillRect(x + o - 0.18, y + 0.18, 0.36, 0.36); } k.globalAlpha = 1; k.fillStyle = bahn.himmel[0]; k.fillRect(0, 7.15, W, H);
     }
-    if (nr === 1) { Looks.halo(k, 9, 6, 6, '#ffd23d', 0.5); kreis(9, 6, 2.1, '#ffdf7a'); for (const [y, h, c] of [[6.6, 1.6, '#8a2f2e'], [7.6, 1.2, '#4a1626']]) { k.fillStyle = c; k.beginPath(); k.moveTo(0, H); for (let x = 0; x <= W; x += 0.3) k.lineTo(x, y + Math.sin(x * 0.9 + y) * h * 0.5 + Math.sin(x * 2.1) * 0.15); k.lineTo(W, H); k.fill(); } }
-    if (nr === 2) { for (let r = 9; r > 0.5; r -= 0.9) { k.strokeStyle = '#7ff5ff'; k.globalAlpha = 0.05 + (9 - r) * 0.018; k.lineWidth = 0.09; k.beginPath(); k.ellipse(9, 5, r, r * 0.54, 0, 0, 7); k.stroke(); } for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; k.beginPath(); k.moveTo(9 + Math.cos(a) * 1.4, 5 + Math.sin(a) * 0.8); k.lineTo(9 + Math.cos(a) * 9, 5 + Math.sin(a) * 4.9); k.stroke(); } k.globalAlpha = 1; }
-    if (nr === 3) { z(16, (x, y, i) => { k.fillStyle = i % 2 ? '#0c3a28' : '#125238'; const h = 2.5 + Math.random() * 3.5, X = i * 1.15; k.beginPath(); poly(k, [[X - 0.9, 9], [X, 9 - h], [X + 0.9, 9]]); k.fill(); }); k.fillStyle = '#28a8c8'; k.globalAlpha = 0.45; k.fillRect(0, 8.2, W, 2); k.globalAlpha = 1; for (let i = 0; i < 26; i++) { k.fillStyle = '#c8fff0'; k.globalAlpha = 0.25; k.fillRect(Math.random() * W, 8.35 + Math.random() * 1.2, 0.8, 0.05); } k.globalAlpha = 1; }
-    if (nr === 4) { z(130, (x, y) => { k.globalAlpha = 0.3 + Math.random() * 0.7; kreis(x, y * 0.8, 0.02 + Math.random() * 0.04, '#fff'); }); k.globalAlpha = 1; Looks.halo(k, 9, 3, 3, '#4da8ff', 0.4); kreis(9, 3, 1.3, '#2a6ad0'); kreis(8.6, 2.6, 0.5, '#4ac070'); kreis(9.5, 3.4, 0.4, '#4ac070'); k.fillStyle = '#4a4a6a'; k.beginPath(); k.moveTo(0, H); for (let x = 0; x <= W; x += 0.3) k.lineTo(x, 8 + Math.sin(x * 0.8) * 0.4); k.lineTo(W, H); k.fill(); z(9, (x, y) => { k.fillStyle = '#34344e'; k.beginPath(); k.ellipse(x, 8.8 + y * 0.07, 0.6, 0.16, 0, 0, 7); k.fill(); }); }
-    if (nr === 6) { for (const x of [4.4, 13.6]) { Looks.halo(k, x, 5, 4, '#d070ff', 0.35); for (let r = 3.6; r > 0.4; r -= 0.8) { k.strokeStyle = '#e8b0ff'; k.globalAlpha = 0.14; k.lineWidth = 0.1; k.beginPath(); k.arc(x, 5, r, 0, 7); k.stroke(); } } k.globalAlpha = 1; z(140, (x, y) => { k.globalAlpha = 0.35; const u = Math.random() * 2 - 1; kreis(9 + u * (0.5 + Math.random() * 1.6), y, 0.045, '#ffd98a'); }); k.globalAlpha = 1; }
+    if (nr === 1) { Looks.halo(k, M, 6, 6, '#ffd23d', 0.5); kreis(M, 6, 2.1, '#ffdf7a'); for (const [y, h, c] of [[6.6, 1.6, '#8a2f2e'], [7.6, 1.2, '#4a1626']]) { k.fillStyle = c; k.beginPath(); k.moveTo(0, H); for (let x = 0; x <= W; x += 0.3) k.lineTo(x, y + Math.sin(x * 0.9 + y) * h * 0.5 + Math.sin(x * 2.1) * 0.15); k.lineTo(W, H); k.fill(); } }
+    if (nr === 2) { for (let r = 9; r > 0.5; r -= 0.9) { k.strokeStyle = '#7ff5ff'; k.globalAlpha = 0.05 + (9 - r) * 0.018; k.lineWidth = 0.09; k.beginPath(); k.ellipse(M, 5, r * B, r * 0.54, 0, 0, 7); k.stroke(); } for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; k.beginPath(); k.moveTo(M + Math.cos(a) * 1.4, 5 + Math.sin(a) * 0.8); k.lineTo(M + Math.cos(a) * 9 * B, 5 + Math.sin(a) * 4.9); k.stroke(); } k.globalAlpha = 1; }
+    if (nr === 3) { z(16, (x, y, i) => { k.fillStyle = i % 2 ? '#0c3a28' : '#125238'; const h = 2.5 + Math.random() * 3.5, X = i * 1.15 * B; k.beginPath(); poly(k, [[X - 0.9, 9], [X, 9 - h], [X + 0.9, 9]]); k.fill(); }); k.fillStyle = '#28a8c8'; k.globalAlpha = 0.45; k.fillRect(0, 8.2, W, 2); k.globalAlpha = 1; for (let i = 0; i < 26; i++) { k.fillStyle = '#c8fff0'; k.globalAlpha = 0.25; k.fillRect(Math.random() * W, 8.35 + Math.random() * 1.2, 0.8, 0.05); } k.globalAlpha = 1; }
+    if (nr === 4) { z(130, (x, y) => { k.globalAlpha = 0.3 + Math.random() * 0.7; kreis(x, y * 0.8, 0.02 + Math.random() * 0.04, '#fff'); }); k.globalAlpha = 1; Looks.halo(k, M, 3, 3, '#4da8ff', 0.4); kreis(M, 3, 1.3, '#2a6ad0'); kreis(M - 0.4, 2.6, 0.5, '#4ac070'); kreis(M + 0.5, 3.4, 0.4, '#4ac070'); k.fillStyle = '#4a4a6a'; k.beginPath(); k.moveTo(0, H); for (let x = 0; x <= W; x += 0.3) k.lineTo(x, 8 + Math.sin(x * 0.8) * 0.4); k.lineTo(W, H); k.fill(); z(9, (x, y) => { k.fillStyle = '#34344e'; k.beginPath(); k.ellipse(x, 8.8 + y * 0.07, 0.6, 0.16, 0, 0, 7); k.fill(); }); }
+    if (nr === 6) { for (const x of [4.4 * B, 13.6 * B]) { Looks.halo(k, x, 5, 4, '#d070ff', 0.35); for (let r = 3.6; r > 0.4; r -= 0.8) { k.strokeStyle = '#e8b0ff'; k.globalAlpha = 0.14; k.lineWidth = 0.1; k.beginPath(); k.arc(x, 5, r, 0, 7); k.stroke(); } } k.globalAlpha = 1; z(140, (x, y) => { k.globalAlpha = 0.35; const u = Math.random() * 2 - 1; kreis(M + u * (0.5 + Math.random() * 1.6), y, 0.045, '#ffd98a'); }); k.globalAlpha = 1; }
   }
   const client = {
-    W, H, quer: true, delay: 60, control: 'seiten', button: 'rechts', edge: '#4d8dff', angle: 3, open: true, blend: ['w'],
+    W, H, quer: true, ganz: true, delay: 60, control: 'seiten', button: 'rechts', edge: '#4d8dff', angle: 3, open: true, blend: ['w'],
     hint: S => BAHNEN[S.map.nr].name + ': ' + BAHNEN[S.map.nr].tip,
     draw(g, S) {
       const s = S.snap, bahn = BAHNEN[S.map.nr];
@@ -213,7 +213,7 @@
           const y = p[2] - 1.75; Looks.halo(g, p[1], y, 1.1, col, 0.6); g.fillStyle = '#0a0916'; g.beginPath(); g.arc(p[1], y, 0.6, 0, 7); g.fill();
           g.lineWidth = 0.15; g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(p[1], y, 0.6, 0, 7); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(p[1], y, 0.6, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, p[6] / LIE)); g.stroke();
           S.text(String(Math.ceil(p[6])), p[1], y, 0.65);
-          if (mine) { S.text('Links! Rechts! Links!', W / 2, 2.4, 0.95, '#ffb01f'); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W / 2 - 3, 3.1, 6, 0.28); g.fillStyle = '#c6ff3d'; g.fillRect(W / 2 - 3, 3.1, 6 * Math.min(1, p[9]), 0.28); }
+          if (mine) { S.text('Links! Rechts! Links!', W / 2, 3.4, 0.95, '#ffb01f'); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W / 2 - 3, 4.1, 6, 0.28); g.fillStyle = '#c6ff3d'; g.fillRect(W / 2 - 3, 4.1, 6 * Math.min(1, p[9]), 0.28); }
           else S.tag(p[0], p[1], y - 0.95);
         } else { const side = Math.abs(ux) > 0.7; S.tag(p[0], p[1] + (side ? (p[1] < W / 2 ? 1.5 : -1.5) : 0), p[2] + (side ? 0 : p[2] < 2 ? 1.25 : -1.15)); }
       }

@@ -12,8 +12,8 @@ for (const id of NEW) for (const n of [2, 3, 4]) test(`${id}: ${n} Zufallsspiele
 });
 test('Crash: mit Schwung über Wand und Decke, ohne Schwung rollt man zurück', () => {
   const g = make('crash'); g.start(); g.spec.bahn(0); const s = g.spec, a = s.cars[1], b = s.cars[2]; Object.assign(b, { x: 3.2 }); Object.assign(a, { x: 5.5 });
-  g.input(1, { d: 1 }); let top = false; for (let i = 0; i < 160 && !top; i++) { b.x = 3.2; b.v = 0; g.step(0.025); top = a.mode === 0 && a.y < 1 && a.x < 13; } assert(top, 'fährt über die Decke'); assert(Math.abs(Math.abs(a.a) - Math.PI) < 0.1);
-  const h = make('crash'); h.start(); h.spec.bahn(0); const c = h.spec.cars[1]; Object.assign(h.spec.cars[2], { x: 3.2 }); Object.assign(c, { x: 14.3, v: 3 }); h.input(1, { d: 1 }); let min = 9; for (let i = 0; i < 60; i++) { h.step(0.025); min = Math.min(min, c.y); } assert(min > 3, 'kommt nicht bis oben: ' + min);
+  g.input(1, { d: 1 }); let top = false; for (let i = 0; i < 160 && !top; i++) { b.x = 3.2; b.v = 0; g.step(0.025); top = a.mode === 0 && a.y < 1 && a.x < Crashbahn.W * 0.72; } assert(top, 'fährt über die Decke'); assert(Math.abs(Math.abs(a.a) - Math.PI) < 0.1);
+  const h = make('crash'); h.start(); h.spec.bahn(0); const c = h.spec.cars[1]; Object.assign(h.spec.cars[2], { x: 3.2 }); Object.assign(c, { x: Crashbahn.W - 3.7 * Crashbahn.K, v: 3 }); h.input(1, { d: 1 }); let min = 9; for (let i = 0; i < 60; i++) { h.step(0.025); min = Math.min(min, c.y); } assert(min > 3, 'kommt nicht bis oben: ' + min);
 });
 test('Crash: Abstürzen von der Decke, Aufschaukeln rettet, Liegenbleiben scheidet aus', () => {
   const g = make('crash'); g.start(); g.spec.bahn(0); const a = g.spec.cars[1]; Object.assign(a, { x: 9, y: 9.23, mode: 2, a: Math.PI, lie: 3, swing: 0, last: 0 });

@@ -1,7 +1,7 @@
 /* Raumlogik des Gastgebers: Mitspieler, Punkte, laufendes Spiel. Ohne DOM, damit sie in Node testbar ist. */
 (function (root) {
   'use strict';
-  const MAX_PLAYERS = 8, VERSION = 15, ME = '@me', PLATZ = [5, 3, 2, 1, 1, 1, 1, 1]; // PLATZ: Punkte je Rang, für alle Spiele gleich
+  const MAX_PLAYERS = 8, VERSION = 16, ME = '@me', PLATZ = [5, 3, 2, 1, 1, 1, 1, 1]; // PLATZ: Punkte je Rang, für alle Spiele gleich
   const BOT_NAMES = ['Robo', 'Blitz', 'Pixel', 'Zack', 'Krümel', 'Turbo', 'Schraube'];
   const cleanName = n => String(n == null ? '' : n).replace(/[\u0000-\u001f|]/g, '').trim().slice(0, 12) || 'Spieler';
 

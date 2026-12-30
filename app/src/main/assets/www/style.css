@@ -296,3 +296,7 @@ button.pink{background:var(--pink);color:#fff}
 #schiff::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4}#schiff.ok::after{box-shadow:inset 0 0 50px 12px var(--lime);animation:auf .45s}#schiff.au::after{background:#ff2d4a66;animation:auf .5s}@keyframes auf{from{opacity:1}to{opacity:0}}
 .pts.gesamt{display:flex;align-items:center;gap:5px;min-width:52px;justify-content:flex-end;color:#ffd23d}.pts.gesamt .ico{font-size:17px}
 @media(max-height:700px){#schiff{gap:6px}.flug{height:34px}.flug i{font-size:32px}.flug b{font-size:24px}.auftrag{min-height:98px;padding:5px 12px 9px}.auftrag span{font-size:36px}.teil header span{font-size:23px}.wahl4{grid-template-columns:repeat(4,1fr)}.rufe div{font-size:15px;padding:3px 9px}.pult{padding-bottom:10px}}
+#play.ganz.quer #stage{inset:0}#play.ganz #bar{position:relative;z-index:1;height:0;padding:0;overflow:visible;pointer-events:none}
+#play.ganz .chips{position:absolute;top:34px;left:60px;right:60px;justify-content:center;opacity:.7}#play.ganz #funk{position:absolute;top:60px;left:0;right:0;text-align:center}
+#play.ganz #bar button{position:absolute;top:3px;right:3px;min-width:34px;min-height:34px;height:34px;padding:0;display:grid;place-items:center;pointer-events:auto;opacity:.85}
+#play.ganz #fire,#play.ganz .left{opacity:.26;bottom:24px;transition:opacity .15s}#play.ganz #fire.on,#play.ganz .left.on{opacity:.6}

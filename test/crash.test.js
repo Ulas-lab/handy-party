@@ -1,9 +1,9 @@
 const test = require('node:test'), assert = require('node:assert'), { make, rng } = require('./setup');
-const { BAHNEN, wand, boden, W, H, K } = Crashbahn;
+const { BAHNEN, wand, boden, W, H, K, KX } = Crashbahn;
 const los = (n, b, seed = 3) => { const g = make('crash', n, seed); g.start(); g.spec.bahn(b); return g; };
 test('Bahnen: jede hat Namen, Tipp und einen freien Startplatz auf den Rädern', () => {
   assert.equal(BAHNEN.length, 8); assert.equal(new Set(BAHNEN.map(b => b.name)).size, 8);
-  for (const b of BAHNEN) { assert(b.tip); for (const x of [3.2 * K, 3.6 * K, 6.6 * K, W / 2, W - 6.6 * K, W - 3.6 * K, W - 3.2 * K]) { const q = wand(b, x, boden(b, x)); assert(Math.abs(q.d - 0.42) < 0.03, b.name + ' ' + x + ': ' + q.d); assert(q.ny < -0.5, b.name + ' ' + x + ' steht'); } }
+  for (const b of BAHNEN) { assert(b.tip); for (const x of [3.2 * KX, 3.6 * KX, 6.6 * KX, W / 2, W - 6.6 * KX, W - 3.6 * KX, W - 3.2 * KX]) { const q = wand(b, x, boden(b, x)); assert(Math.abs(q.d - 0.42) < 0.03, b.name + ' ' + x + ': ' + q.d); assert(q.ny < -0.5, b.name + ' ' + x + ' steht'); } }
 });
 test('Fünf Runden bringen fünf verschiedene Bahnen, alle kommen dran', () => {
   const alle = new Set(); for (let k = 1; k < 9; k++) { const g = make('crash', 2, k, {}, { 1: 1, 2: 1 }), da = []; let r = 0; for (let t = 0; !g.done && t < 40000; t++) { if (g.round !== r) { r = g.round; da.push(g.map().nr); } g.step(0.025); } assert(g.done); assert.equal(da.length, 5); assert.equal(new Set(da).size, 5); da.forEach(n => alle.add(n)); } assert.equal(alle.size, 8);
@@ -19,8 +19,8 @@ BAHNEN.forEach((B, b) => {
 });
 test('Mond: weniger Schwerkraft, Flipper: Kugel schleudert, Hügel: schnell abheben, langsam rollen', () => {
   const fall = b => { const g = los(2, b), a = g.spec.cars[1]; Object.assign(a, { x: 3, y: 3, mode: 1, vx: 0, vy: 0, a: 0 }); g.run(0.4); return a.y; }; assert(fall(4) < fall(0) - 0.3);
-  const g = los(2, 7), a = g.spec.cars[1]; Object.assign(a, { x: 5 * K, y: 4.2 * K - 1.6, mode: 1, vx: 0, vy: 2, a: 0 }); g.run(0.3); assert(a.vy < -1, 'nach oben: ' + a.vy);
-  for (const [v, luft] of [[10, true], [2.5, false]]) { const h = los(2, 1), c = h.spec.cars[1]; h.spec.cars[2].out = true; Object.assign(c, { x: 4.9 * K, y: 8.4 * K, v: v * Math.sqrt(K) }); let oben = false; for (let i = 0; i < 14; i++) { h.step(0.025); oben = oben || c.mode === 1; } assert.equal(oben, luft, 'Tempo ' + v); }
+  const g = los(2, 7), a = g.spec.cars[1]; Object.assign(a, { x: 5 * KX, y: 4.2 * K - 1.6, mode: 1, vx: 0, vy: 2, a: 0 }); g.run(0.3); assert(a.vy < -1, 'nach oben: ' + a.vy);
+  for (const [v, luft] of [[10, true], [2.5, false]]) { const h = los(2, 1), c = h.spec.cars[1]; h.spec.cars[2].out = true; Object.assign(c, { x: 4.9 * KX, y: 8.4 * K, v: v * Math.sqrt(K) }); let oben = false; for (let i = 0; i < 14; i++) { h.step(0.025); oben = oben || c.mode === 1; } assert.equal(oben, luft, 'Tempo ' + v); }
 });
 test('Aufrappeln: gemächliches Tippen reicht, das Auto landet auf den Rädern und ist kurz geschützt', () => {
   BAHNEN.forEach((B, b) => {

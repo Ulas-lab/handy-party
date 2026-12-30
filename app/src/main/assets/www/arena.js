@@ -14,7 +14,8 @@
       this.snaps = []; this.sparks = []; this.rings = []; this.blitze = []; this.kx = this.ky = 0;
       let alt = 3; try { alt = +(localStorage.getItem('stufe2d') || 3); } catch (e) { /* volle Stufe */ } this.spar(Math.min(3, (alt >= 0 ? alt : 3) + 1)); this.mess = { n: -40, sum: 0, vor: 0, fest: false }; this.S = null; this.lastBeep = null;
       el.innerHTML = '<div id="play"><div id="bar"><div class="chips"></div><button class="plain" aria-label="Beenden"></button></div><div id="stage"><canvas></canvas></div><div id="pads"><div id="fire"><u></u><span></span></div></div></div>';
-      this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); this.el.classList.toggle('voll', !!this.cl.full); Native.landscape(!!this.cl.quer); Native.action(true);
+      this.el = el.firstChild; this.el.classList.toggle('quer', !!this.cl.quer); this.el.classList.toggle('voll', !!this.cl.full); this.el.classList.toggle('ganz', !!this.cl.ganz); // ganz: Spielfeld bis an alle Ränder, Knöpfe durchscheinend darüber
+      Native.landscape(!!this.cl.quer); Native.action(true);
       this.canvas = el.querySelector('canvas'); this.g = this.canvas.getContext('2d');
       this.chips = el.querySelector('.chips'); this.fire = el.querySelector('#fire');
       this.setIcon(this.cl.button);
@@ -250,7 +251,7 @@
         if (m.alive.includes(this.room.you)) this.rausSeit = 0;
         else if (this.cl.raus && m.ids.includes(this.room.you)) { // mitten im Bild und nur kurz, denn am Rand spielt der Geist
           this.rausSeit = this.rausSeit || now; if (now - this.rausSeit < 4000) { const k = this.g; k.fillStyle = 'rgba(7,6,15,.8)'; k.fillRect(0, ch / 2 - 24, cw, 48); S.text(this.cl.raus, W / 2, H / 2, 19 / u); }
-        } else S.text(m.ids.includes(this.room.you) ? 'Du bist raus, gleich geht’s weiter' : 'Du bist beim nächsten Spiel dabei', W / 2, 16 / u, 14 / u);
+        } else S.text(m.ids.includes(this.room.you) ? 'Du bist raus, gleich geht’s weiter' : 'Du bist beim nächsten Spiel dabei', W / 2, (this.cl.ganz ? 84 : 16) / u, 14 / u);
       } else {
         const o = this.cl.outcome && this.cl.outcome(S); if (o) return mid(o[0], `${this.cl.wort || 'Runde'} ${m.round} von ${m.rounds}`, o[1]);
         const w = m.winner && this.player(m.winner);
